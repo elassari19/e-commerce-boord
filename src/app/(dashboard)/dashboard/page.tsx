@@ -73,7 +73,7 @@ const SalesFunnelChart = () => {
             x: { display: false },
             y: { display: false }
         }
-    };
+    } as const;
 
     return (
         <div className="h-40 w-full mt-4">
@@ -105,7 +105,7 @@ const CategoriesGaugeChart = () => {
             legend: { display: false },
             tooltip: { enabled: true }
         }
-    };
+    } as const;
 
     return (
         <div className="h-48 w-full relative pt-8">
