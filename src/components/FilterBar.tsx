@@ -83,11 +83,15 @@ type FilterBarProps = {
     statusOptions: string[];
     selectedStatus: string;
     onStatusChange: (value: string) => void;
+    categoryOptions?: string[];
+    selectedCategory?: string;
+    onCategoryChange?: (value: string) => void;
     dateFrom?: string;
     dateTo?: string;
-    onDateChange: (from: string, to: string) => void;
+    onDateChange?: (from: string, to: string) => void;
     onClearFilters?: () => void;
     hasActiveFilters?: boolean;
+    showDateFilter?: boolean;
 };
 
 export default function FilterBar({
@@ -97,6 +101,9 @@ export default function FilterBar({
     statusOptions,
     selectedStatus,
     onStatusChange,
+    categoryOptions,
+    selectedCategory = 'All',
+    onCategoryChange,
     dateFrom = '',
     dateTo = '',
     onDateChange,
@@ -105,18 +112,23 @@ export default function FilterBar({
 }: FilterBarProps) {
     const [search, setSearch] = useState('');
     const [showStatusDropdown, setShowStatusDropdown] = useState(false);
+    const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
     const [showDateDropdown, setShowDateDropdown] = useState(false);
     const [datePreset, setDatePreset] = useState<string>('');
     const [customDateFrom, setCustomDateFrom] = useState(dateFrom);
     const [customDateTo, setCustomDateTo] = useState(dateTo);
 
     const statusRef = useRef<HTMLDivElement>(null);
+    const categoryRef = useRef<HTMLDivElement>(null);
     const dateRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         function handleClickOutside(event: MouseEvent) {
             if (statusRef.current && !statusRef.current.contains(event.target as Node)) {
                 setShowStatusDropdown(false);
+            }
+            if (categoryRef.current && !categoryRef.current.contains(event.target as Node)) {
+                setShowCategoryDropdown(false);
             }
             if (dateRef.current && !dateRef.current.contains(event.target as Node)) {
                 setShowDateDropdown(false);
@@ -136,20 +148,25 @@ export default function FilterBar({
         setShowStatusDropdown(false);
     };
 
+    const handleCategorySelect = (category: string) => {
+        onCategoryChange?.(category);
+        setShowCategoryDropdown(false);
+    };
+
     const handleDatePresetSelect = (preset: DatePreset) => {
         setDatePreset(preset.value);
         if (preset.value !== 'custom') {
             const dates = preset.getValue();
             setCustomDateFrom(dates.from);
             setCustomDateTo(dates.to);
-            onDateChange(dates.from, dates.to);
+            onDateChange?.(dates.from, dates.to);
         }
         setShowDateDropdown(false);
     };
 
     const handleCustomDateChange = () => {
         setDatePreset('custom');
-        onDateChange(customDateFrom, customDateTo);
+        onDateChange?.(customDateFrom, customDateTo);
     };
 
     const handleClearFilters = () => {
@@ -159,7 +176,8 @@ export default function FilterBar({
         setCustomDateTo('');
         onSearchChange('');
         onStatusChange('All');
-        onDateChange('', '');
+        onCategoryChange?.('All');
+        onDateChange?.('', '');
         onClearFilters?.();
     };
 
@@ -174,8 +192,9 @@ export default function FilterBar({
 
     const hasActiveSearch = search.length > 0;
     const hasActiveStatus = selectedStatus !== 'All';
+    const hasActiveCategory = categoryOptions && selectedCategory !== 'All';
     const hasActiveDate = dateFrom || dateTo;
-    const showClearButton = hasActiveSearch || hasActiveStatus || hasActiveDate;
+    const showClearButton = hasActiveSearch || hasActiveStatus || hasActiveCategory || hasActiveDate;
 
     return (
         <div className="bg-white rounded-[2rem] p-4 shadow-sm border border-gray-100 flex flex-col md:flex-row items-center gap-4">
@@ -197,7 +216,7 @@ export default function FilterBar({
                 {/* Status Filter */}
                 <div className="relative" ref={statusRef}>
                     <button 
-                        onClick={() => { setShowStatusDropdown(!showStatusDropdown); setShowDateDropdown(false); }}
+                        onClick={() => { setShowStatusDropdown(!showStatusDropdown); setShowCategoryDropdown(false); setShowDateDropdown(false); }}
                         className={`flex items-center gap-2 px-6 py-3 bg-white border rounded-2xl text-xs font-black transition-all shadow-sm w-full md:w-auto ${
                             hasActiveStatus 
                                 ? 'border-[#2D6A4F] text-[#2D6A4F] bg-[#E7F3EF]' 
@@ -224,6 +243,39 @@ export default function FilterBar({
                         </div>
                     )}
                 </div>
+
+                {/* Category Filter */}
+                {categoryOptions && (
+                    <div className="relative" ref={categoryRef}>
+                        <button 
+                            onClick={() => { setShowCategoryDropdown(!showCategoryDropdown); setShowStatusDropdown(false); setShowDateDropdown(false); }}
+                            className={`flex items-center gap-2 px-6 py-3 bg-white border rounded-2xl text-xs font-black transition-all shadow-sm w-full md:w-auto ${
+                                hasActiveCategory 
+                                    ? 'border-[#2D6A4F] text-[#2D6A4F] bg-[#E7F3EF]' 
+                                    : 'border-gray-50 text-[#112F28] hover:bg-gray-50 hover:border-gray-100'
+                            }`}
+                        >
+                            <Filter size={18} />
+                            {selectedCategory === 'All' ? 'All Categories' : selectedCategory}
+                            <ChevronDown size={14} className={`ml-2 text-gray-400 transition-transform ${showCategoryDropdown ? 'rotate-180' : ''}`} />
+                        </button>
+                        {showCategoryDropdown && (
+                            <div className="absolute top-full left-0 mt-2 w-48 bg-white rounded-2xl shadow-lg border border-gray-100 py-2 z-50">
+                                {categoryOptions.map(category => (
+                                    <button
+                                        key={category}
+                                        onClick={() => handleCategorySelect(category)}
+                                        className={`w-full text-left px-4 py-2 text-sm font-medium hover:bg-gray-50 ${
+                                            selectedCategory === category ? 'bg-[#E7F3EF] text-[#2D6A4F]' : 'text-[#112F28]'
+                                        }`}
+                                    >
+                                        {category === 'All' ? 'All Categories' : category}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                )}
 
                 {/* Date Filter */}
                 <div className="relative" ref={dateRef}>

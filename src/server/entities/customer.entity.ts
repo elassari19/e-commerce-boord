@@ -1,5 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, OneToMany } from "typeorm";
-import { Order } from "./order.entity";
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from "typeorm";
 
 @Entity()
 export class Customer {
@@ -23,9 +22,6 @@ export class Customer {
 
   @Column({ type: "boolean", default: true })
   isActive!: boolean;
-
-  @OneToMany(() => Order, (order) => order.customer)
-  orders!: Order[];
 
   @CreateDateColumn()
   createdAt!: Date;

@@ -110,7 +110,7 @@ async function seed() {
   const orders = await orderRepo.save([
     {
       orderNumber: "#ORD-7652",
-      customer: customers[0],
+      customerId: customers[0].id,
       status: OrderStatus.DELIVERED,
       paymentMethod: "Mastercard",
       paymentLast4: "4242",
@@ -119,7 +119,7 @@ async function seed() {
     },
     {
       orderNumber: "#ORD-7651",
-      customer: customers[1],
+      customerId: customers[1].id,
       status: OrderStatus.PENDING,
       paymentMethod: "PayPal",
       paymentLast4: null,
@@ -128,7 +128,7 @@ async function seed() {
     },
     {
       orderNumber: "#ORD-7650",
-      customer: customers[2],
+      customerId: customers[2].id,
       status: OrderStatus.SHIPPED,
       paymentMethod: "Visa",
       paymentLast4: "5555",
@@ -137,7 +137,7 @@ async function seed() {
     },
     {
       orderNumber: "#ORD-7649",
-      customer: customers[3],
+      customerId: customers[3].id,
       status: OrderStatus.CANCELLED,
       paymentMethod: "Apple Pay",
       paymentLast4: null,
@@ -146,7 +146,7 @@ async function seed() {
     },
     {
       orderNumber: "#ORD-7648",
-      customer: customers[4],
+      customerId: customers[4].id,
       status: OrderStatus.DELIVERED,
       paymentMethod: "Mastercard",
       paymentLast4: "1234",
@@ -155,44 +155,44 @@ async function seed() {
     },
     {
       orderNumber: "#ORD-7647",
-      customer: customers[5],
+      customerId: customers[5].id,
       status: OrderStatus.DELIVERED,
       paymentMethod: "Visa",
       paymentLast4: "8888",
       totalAmount: 150.75,
       currency: "USD",
     },
-  ]);
+  ] as any);
 
   console.log("Seeding order items...");
   await orderItemRepo.save([
-    { order: orders[0], product: products[0], quantity: 1, unitPrice: 299.0, totalPrice: 299.0 },
-    { order: orders[0], product: products[2], quantity: 2, unitPrice: 35.0, totalPrice: 70.0 },
-    { order: orders[1], product: products[4], quantity: 1, unitPrice: 49.0, totalPrice: 49.0 },
-    { order: orders[1], product: products[2], quantity: 1, unitPrice: 35.0, totalPrice: 35.0 },
-    { order: orders[2], product: products[5], quantity: 1, unitPrice: 120.0, totalPrice: 120.0 },
-    { order: orders[2], product: products[2], quantity: 2, unitPrice: 35.0, totalPrice: 70.0 },
-    { order: orders[3], product: products[2], quantity: 1, unitPrice: 35.0, totalPrice: 35.0 },
-    { order: orders[4], product: products[0], quantity: 1, unitPrice: 299.0, totalPrice: 299.0 },
-    { order: orders[5], product: products[1], quantity: 1, unitPrice: 149.5, totalPrice: 149.5 },
-  ]);
+    { orderId: orders[0].id, productId: products[0].id, quantity: 1, unitPrice: 299.0, totalPrice: 299.0 },
+    { orderId: orders[0].id, productId: products[2].id, quantity: 2, unitPrice: 35.0, totalPrice: 70.0 },
+    { orderId: orders[1].id, productId: products[4].id, quantity: 1, unitPrice: 49.0, totalPrice: 49.0 },
+    { orderId: orders[1].id, productId: products[2].id, quantity: 1, unitPrice: 35.0, totalPrice: 35.0 },
+    { orderId: orders[2].id, productId: products[5].id, quantity: 1, unitPrice: 120.0, totalPrice: 120.0 },
+    { orderId: orders[2].id, productId: products[2].id, quantity: 2, unitPrice: 35.0, totalPrice: 70.0 },
+    { orderId: orders[3].id, productId: products[2].id, quantity: 1, unitPrice: 35.0, totalPrice: 35.0 },
+    { orderId: orders[4].id, productId: products[0].id, quantity: 1, unitPrice: 299.0, totalPrice: 299.0 },
+    { orderId: orders[5].id, productId: products[1].id, quantity: 1, unitPrice: 149.5, totalPrice: 149.5 },
+  ] as any);
 
   console.log("Seeding conversations...");
   const conversations = await conversationRepo.save([
     {
-      customer: customers[6],
+      customerId: customers[6].id,
       lastMessage: "Hello! I have a question about my last order #SKU-2091.",
       lastMessageAt: new Date("2024-10-24T10:42:00"),
       isActive: true,
     },
     {
-      customer: customers[7],
+      customerId: customers[7].id,
       lastMessage: "The shipment arrived early. Thanks for the quick processing!",
       lastMessageAt: new Date("2024-10-23T14:30:00"),
       isActive: true,
     },
     {
-      customer: customers[8],
+      customerId: customers[8].id,
       lastMessage: "Can you please check the inventory for the Pro Yoga Mat?",
       lastMessageAt: new Date("2024-10-21T09:15:00"),
       isActive: false,
@@ -202,34 +202,34 @@ async function seed() {
   console.log("Seeding messages...");
   await messageRepo.save([
     {
-      conversation: conversations[0],
+      conversationId: conversations[0].id,
       content: "Hi, I'm interested in the Premium Wireless Headphones. Do you have the Black edition in stock?",
       isFromCustomer: true,
       isRead: true,
       sentAt: new Date("2024-10-24T10:30:00"),
     },
     {
-      conversation: conversations[0],
+      conversationId: conversations[0].id,
       content: "Hello Sarah! Yes, we currently have 124 units of the Black edition available in our main warehouse.",
       isFromCustomer: false,
       isRead: true,
       sentAt: new Date("2024-10-24T10:32:00"),
     },
     {
-      conversation: conversations[0],
+      conversationId: conversations[0].id,
       content: "That's great! Does it come with a carrying case included or is that a separate purchase?",
       isFromCustomer: true,
       isRead: true,
       sentAt: new Date("2024-10-24T10:33:00"),
     },
     {
-      conversation: conversations[0],
+      conversationId: conversations[0].id,
       content: "The Premium model includes a hard-shell protective case, a charging cable, and a 2-year warranty in the box.",
       isFromCustomer: false,
       isRead: true,
       sentAt: new Date("2024-10-24T10:35:00"),
     },
-  ]);
+  ] as any);
 
   console.log("Seeding complete!");
   await AppDataSource.destroy();
