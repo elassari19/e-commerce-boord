@@ -96,7 +96,7 @@ export default function DashboardLayout({
                         <h3 className="text-[10px] uppercase tracking-wider text-gray-400 font-bold mb-4 ml-2">Help & Settings</h3>
                         <div className="space-y-1">
                             <NavItem icon={<Settings size={18} />} label="Settings" href="/settings" />
-                            <NavItem icon={<HelpCircle size={18} />} label="Help Center" href="/help" />
+                            <NavItem icon={<HelpCircle size={18} />} label="Customer support" href="/help" badge="5" />
                             <NavItem icon={<LogOut size={18} />} label="Log Out" href="/logout" />
                         </div>
                     </div>
