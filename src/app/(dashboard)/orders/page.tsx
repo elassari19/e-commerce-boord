@@ -14,7 +14,9 @@ import {
     XCircle,
     X,
     Plus,
-    Trash2
+    Trash2,
+    ChevronLeft,
+    ChevronRight
 } from 'lucide-react';
 
 type Order = {
@@ -55,6 +57,13 @@ type OrderItem = {
     price: number;
 };
 
+type Pagination = {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+};
+
 const StatusPill = ({ status }: { status: string }) => {
     const styles: Record<string, string> = {
         'Delivered': 'bg-[#E7F3EF] text-[#2D6A4F]',
@@ -78,13 +87,22 @@ const StatusPill = ({ status }: { status: string }) => {
     );
 };
 
+const STATUS_OPTIONS = ['All', 'Pending', 'Shipped', 'Delivered', 'Cancelled'];
+
 export default function OrdersPage() {
     const [search, setSearch] = useState('');
+    const [statusFilter, setStatusFilter] = useState('All');
+    const [dateFrom, setDateFrom] = useState('');
+    const [dateTo, setDateTo] = useState('');
     const [orders, setOrders] = useState<Order[]>([]);
     const [loading, setLoading] = useState(true);
-    const [total, setTotal] = useState(0);
+    const [pagination, setPagination] = useState<Pagination>({ page: 1, limit: 10, total: 0, totalPages: 0 });
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [exporting, setExporting] = useState(false);
+
+    // Filter dropdown state
+    const [showStatusDropdown, setShowStatusDropdown] = useState(false);
+    const [showDateDropdown, setShowDateDropdown] = useState(false);
 
     // Create order form state
     const [customers, setCustomers] = useState<Customer[]>([]);
@@ -96,35 +114,71 @@ export default function OrdersPage() {
     const [orderStatus, setOrderStatus] = useState('Pending');
     const [creating, setCreating] = useState(false);
 
-    useEffect(() => {
-        const fetchOrders = async () => {
-            setLoading(true);
-            try {
-                const params = new URLSearchParams();
-                if (search) params.set('search', search);
-                
-                const response = await fetch(`/api/orders?${params}`);
-                const data = await response.json();
-                
-                if (data.orders) {
-                    setOrders(data.orders);
-                    setTotal(data.total);
-                }
-            } catch (error) {
-                console.error('Failed to fetch orders:', error);
-            } finally {
-                setLoading(false);
+    const fetchOrders = async () => {
+        setLoading(true);
+        try {
+            const params = new URLSearchParams();
+            if (search) params.set('search', search);
+            if (statusFilter !== 'All') params.set('status', statusFilter);
+            if (dateFrom) params.set('dateFrom', dateFrom);
+            if (dateTo) params.set('dateTo', dateTo);
+            params.set('page', pagination.page.toString());
+            params.set('limit', pagination.limit.toString());
+            
+            const response = await fetch(`/api/orders?${params}`);
+            const data = await response.json();
+            
+            if (data.orders) {
+                setOrders(data.orders);
+                setPagination(data.pagination);
             }
-        };
+        } catch (error) {
+            console.error('Failed to fetch orders:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
 
+    useEffect(() => {
         const debounce = setTimeout(fetchOrders, 300);
         return () => clearTimeout(debounce);
-    }, [search]);
+    }, [search, statusFilter, dateFrom, dateTo, pagination.page]);
+
+    const handlePageChange = (newPage: number) => {
+        if (newPage >= 1 && newPage <= pagination.totalPages) {
+            setPagination({ ...pagination, page: newPage });
+        }
+    };
+
+    const getPageNumbers = () => {
+        const pages: (number | string)[] = [];
+        const { page, totalPages } = pagination;
+        
+        if (totalPages <= 7) {
+            for (let i = 1; i <= totalPages; i++) pages.push(i);
+        } else {
+            if (page <= 3) {
+                pages.push(1, 2, 3, 4, '...', totalPages);
+            } else if (page >= totalPages - 2) {
+                pages.push(1, '...', totalPages - 3, totalPages - 2, totalPages - 1, totalPages);
+            } else {
+                pages.push(1, '...', page - 1, page, page + 1, '...', totalPages);
+            }
+        }
+        return pages;
+    };
 
     const handleExport = async () => {
         setExporting(true);
         try {
-            const response = await fetch('/api/orders?export=csv');
+            const params = new URLSearchParams();
+            if (search) params.set('search', search);
+            if (statusFilter !== 'All') params.set('status', statusFilter);
+            if (dateFrom) params.set('dateFrom', dateFrom);
+            if (dateTo) params.set('dateTo', dateTo);
+            params.set('export', 'csv');
+            
+            const response = await fetch(`/api/orders?${params}`);
             const blob = await response.blob();
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -218,13 +272,7 @@ export default function OrdersPage() {
                 setSelectedCustomer('');
                 setOrderItems([]);
                 setPaymentLast4('');
-                // Refresh orders
-                const ordersRes = await fetch('/api/orders');
-                const data = await ordersRes.json();
-                if (data.orders) {
-                    setOrders(data.orders);
-                    setTotal(data.total);
-                }
+                fetchOrders();
             } else {
                 alert('Failed to create order');
             }
@@ -234,6 +282,14 @@ export default function OrdersPage() {
         } finally {
             setCreating(false);
         }
+    };
+
+    const clearFilters = () => {
+        setSearch('');
+        setStatusFilter('All');
+        setDateFrom('');
+        setDateTo('');
+        setPagination({ ...pagination, page: 1 });
     };
 
     return (
@@ -269,13 +325,79 @@ export default function OrdersPage() {
                         type="text"
                         placeholder="Search orders by ID, customer..."
                         value={search}
-                        onChange={(e) => setSearch(e.target.value)}
+                        onChange={(e) => { setSearch(e.target.value); setPagination({ ...pagination, page: 1 }); }}
                         className="w-full pl-12 pr-4 py-3 bg-gray-50 border-none rounded-2xl text-sm focus:ring-2 focus:ring-[#2D6A4F]/20 outline-none transition-all font-medium"
                     />
                 </div>
                 <div className="flex items-center gap-3 w-full md:w-auto">
-                    <FilterButton label="All Status" icon={<Filter size={18} />} />
-                    <FilterButton label="Select Date" icon={<Calendar size={18} />} />
+                    {/* Status Filter */}
+                    <div className="relative">
+                        <button 
+                            onClick={() => { setShowStatusDropdown(!showStatusDropdown); setShowDateDropdown(false); }}
+                            className="flex items-center gap-2 px-6 py-3 bg-white border border-gray-50 rounded-2xl text-xs font-black text-[#112F28] hover:bg-gray-50 hover:border-gray-100 transition-all shadow-sm w-full md:w-auto"
+                        >
+                            <Filter size={18} />
+                            {statusFilter === 'All' ? 'All Status' : statusFilter}
+                            <ChevronDown size={14} className={`ml-2 text-gray-400 transition-transform ${showStatusDropdown ? 'rotate-180' : ''}`} />
+                        </button>
+                        {showStatusDropdown && (
+                            <div className="absolute top-full left-0 mt-2 w-48 bg-white rounded-2xl shadow-lg border border-gray-100 py-2 z-50">
+                                {STATUS_OPTIONS.map(status => (
+                                    <button
+                                        key={status}
+                                        onClick={() => { setStatusFilter(status); setShowStatusDropdown(false); setPagination({ ...pagination, page: 1 }); }}
+                                        className={`w-full text-left px-4 py-2 text-sm font-medium hover:bg-gray-50 ${statusFilter === status ? 'bg-[#E7F3EF] text-[#2D6A4F]' : 'text-[#112F28]'}`}
+                                    >
+                                        {status}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Date Filter */}
+                    <div className="relative">
+                        <button 
+                            onClick={() => { setShowDateDropdown(!showDateDropdown); setShowStatusDropdown(false); }}
+                            className="flex items-center gap-2 px-6 py-3 bg-white border border-gray-50 rounded-2xl text-xs font-black text-[#112F28] hover:bg-gray-50 hover:border-gray-100 transition-all shadow-sm w-full md:w-auto"
+                        >
+                            <Calendar size={18} />
+                            {dateFrom || dateTo ? 'Date Set' : 'Select Date'}
+                            <ChevronDown size={14} className={`ml-2 text-gray-400 transition-transform ${showDateDropdown ? 'rotate-180' : ''}`} />
+                        </button>
+                        {showDateDropdown && (
+                            <div className="absolute top-full left-0 mt-2 w-72 bg-white rounded-2xl shadow-lg border border-gray-100 p-4 z-50">
+                                <div className="space-y-3">
+                                    <div>
+                                        <label className="text-xs font-black text-gray-400 uppercase">From</label>
+                                        <input
+                                            type="date"
+                                            value={dateFrom}
+                                            onChange={(e) => { setDateFrom(e.target.value); setPagination({ ...pagination, page: 1 }); }}
+                                            className="w-full mt-1 px-3 py-2 bg-gray-50 border-none rounded-xl text-sm"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="text-xs font-black text-gray-400 uppercase">To</label>
+                                        <input
+                                            type="date"
+                                            value={dateTo}
+                                            onChange={(e) => { setDateTo(e.target.value); setPagination({ ...pagination, page: 1 }); }}
+                                            className="w-full mt-1 px-3 py-2 bg-gray-50 border-none rounded-xl text-sm"
+                                        />
+                                    </div>
+                                    {(dateFrom || dateTo) && (
+                                        <button
+                                            onClick={clearFilters}
+                                            className="w-full text-center text-xs font-black text-red-500 hover:underline"
+                                        >
+                                            Clear Filters
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
 
@@ -284,6 +406,15 @@ export default function OrdersPage() {
                 {loading ? (
                     <div className="flex items-center justify-center py-20">
                         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#2D6A4F]"></div>
+                    </div>
+                ) : orders.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-20">
+                        <p className="text-gray-400 font-medium">No orders found</p>
+                        {(search || statusFilter !== 'All' || dateFrom || dateTo) && (
+                            <button onClick={clearFilters} className="mt-2 text-sm font-black text-[#2D6A4F] hover:underline">
+                                Clear filters
+                            </button>
+                        )}
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
@@ -350,20 +481,42 @@ export default function OrdersPage() {
                 )}
 
                 {/* Pagination */}
-                <div className="p-8 border-t border-gray-50 flex items-center justify-between">
-                    <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Showing 1 to {orders.length} of {total} entries</p>
-                    <div className="flex gap-2">
-                        {[1, 2, 3, '...', 12].map((p, i) => (
+                {pagination.totalPages > 0 && (
+                    <div className="p-8 border-t border-gray-50 flex flex-col md:flex-row items-center justify-between gap-4">
+                        <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+                            Showing {((pagination.page - 1) * pagination.limit) + 1} to {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} entries
+                        </p>
+                        <div className="flex items-center gap-2">
                             <button
-                                key={i}
-                                className={`w-9 h-9 flex items-center justify-center rounded-xl text-xs font-black transition-all ${p === 1 ? 'bg-[#2D6A4F] text-white shadow-lg' : 'bg-white border border-gray-100 text-[#6C757D] hover:border-[#2D6A4F] hover:text-[#2D6A4F]'
-                                    }`}
+                                onClick={() => handlePageChange(pagination.page - 1)}
+                                disabled={pagination.page === 1}
+                                className="w-9 h-9 flex items-center justify-center rounded-xl text-xs font-black bg-white border border-gray-100 text-[#6C757D] hover:border-[#2D6A4F] hover:text-[#2D6A4F] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                                {p}
+                                <ChevronLeft size={16} />
                             </button>
-                        ))}
+                            {getPageNumbers().map((p, i) => (
+                                typeof p === 'number' ? (
+                                    <button
+                                        key={i}
+                                        onClick={() => handlePageChange(p)}
+                                        className={`w-9 h-9 flex items-center justify-center rounded-xl text-xs font-black transition-all ${p === pagination.page ? 'bg-[#2D6A4F] text-white shadow-lg' : 'bg-white border border-gray-100 text-[#6C757D] hover:border-[#2D6A4F] hover:text-[#2D6A4F]'}`}
+                                    >
+                                        {p}
+                                    </button>
+                                ) : (
+                                    <span key={i} className="w-9 h-9 flex items-center justify-center text-xs font-black text-gray-400">...</span>
+                                )
+                            ))}
+                            <button
+                                onClick={() => handlePageChange(pagination.page + 1)}
+                                disabled={pagination.page === pagination.totalPages}
+                                className="w-9 h-9 flex items-center justify-center rounded-xl text-xs font-black bg-white border border-gray-100 text-[#6C757D] hover:border-[#2D6A4F] hover:text-[#2D6A4F] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                <ChevronRight size={16} />
+                            </button>
+                        </div>
                     </div>
-                </div>
+                )}
             </div>
 
             {/* Create Order Modal */}
@@ -525,15 +678,5 @@ export default function OrdersPage() {
                 </div>
             )}
         </div>
-    );
-}
-
-function FilterButton({ label, icon }: { label: string, icon: React.ReactNode }) {
-    return (
-        <button className="flex items-center gap-2 px-6 py-3 bg-white border border-gray-50 rounded-2xl text-xs font-black text-[#112F28] hover:bg-gray-50 hover:border-gray-100 transition-all shadow-sm w-full md:w-auto">
-            {icon}
-            {label}
-            <ChevronDown size={14} className="ml-auto md:ml-2 text-gray-400" />
-        </button>
     );
 }

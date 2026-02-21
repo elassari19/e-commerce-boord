@@ -11,20 +11,51 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const search = searchParams.get('search') || '';
     const status = searchParams.get('status') || '';
+    const dateFrom = searchParams.get('dateFrom') || '';
+    const dateTo = searchParams.get('dateTo') || '';
+    const page = parseInt(searchParams.get('page') || '1');
+    const limit = parseInt(searchParams.get('limit') || '10');
     const export_ = searchParams.get('export');
 
     let whereClause = '';
     const params: string[] = [];
+    let paramIndex = 1;
     
     if (search) {
-      whereClause = `WHERE o."orderNumber" ILIKE $1 OR c."firstName" ILIKE $1 OR c."lastName" ILIKE $1 OR c.email ILIKE $1`;
+      whereClause = `WHERE o."orderNumber" ILIKE $${paramIndex} OR c."firstName" ILIKE $${paramIndex} OR c."lastName" ILIKE $${paramIndex} OR c.email ILIKE $${paramIndex}`;
       params.push(`%${search}%`);
+      paramIndex++;
     }
 
     if (status && status !== 'All') {
-      whereClause += whereClause ? ` AND o.status::text = $${params.length + 1}` : `WHERE o.status::text = $${params.length + 1}`;
+      whereClause += whereClause ? ` AND o.status::text = $${paramIndex}` : `WHERE o.status::text = $${paramIndex}`;
       params.push(status);
+      paramIndex++;
     }
+
+    if (dateFrom) {
+      whereClause += whereClause ? ` AND o."createdAt" >= $${paramIndex}` : `WHERE o."createdAt" >= $${paramIndex}`;
+      params.push(dateFrom);
+      paramIndex++;
+    }
+
+    if (dateTo) {
+      whereClause += whereClause ? ` AND o."createdAt" <= $${paramIndex}` : `WHERE o."createdAt" <= $${paramIndex}`;
+      params.push(dateTo + ' 23:59:59');
+      paramIndex++;
+    }
+
+    // Get total count for pagination
+    const countQuery = `
+      SELECT COUNT(*) as count 
+      FROM "order" o
+      JOIN customer c ON c.id = o."customerId"
+      ${whereClause}
+    `;
+    const countResult = await AppDataSource.query(countQuery, params);
+    const total = parseInt(countResult[0]?.count || 0);
+    const totalPages = Math.ceil(total / limit);
+    const offset = (page - 1) * limit;
 
     const ordersQuery = `
       SELECT 
@@ -43,6 +74,7 @@ export async function GET(request: NextRequest) {
       JOIN customer c ON c.id = o."customerId"
       ${whereClause}
       ORDER BY o."createdAt" DESC
+      LIMIT ${limit} OFFSET ${offset}
     `;
 
     const orders = await AppDataSource.query(ordersQuery, params);
@@ -61,15 +93,6 @@ export async function GET(request: NextRequest) {
         },
       });
     }
-
-    const countQuery = `
-      SELECT COUNT(*) as count 
-      FROM "order" o
-      JOIN customer c ON c.id = o."customerId"
-      ${whereClause}
-    `;
-    
-    const countResult = await AppDataSource.query(countQuery, params);
 
     return NextResponse.json({
       orders: orders.map((order: any) => ({
@@ -91,7 +114,12 @@ export async function GET(request: NextRequest) {
         status: order.status,
         amount: `$${parseFloat(order.totalAmount).toFixed(2)}`
       })),
-      total: parseInt(countResult[0]?.count || 0)
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages
+      }
     });
   } catch (error) {
     console.error("Error fetching orders:", error);
@@ -140,7 +168,7 @@ export async function POST(request: NextRequest) {
     for (const item of products) {
       const itemId = crypto.randomUUID();
       await AppDataSource.query(
-        `INSERT INTO "orderItem" (id, "orderId", "productId", quantity, "unitPrice", "totalPrice", "createdAt")
+        `INSERT INTO order_item (id, "orderId", "productId", quantity, "unitPrice", "totalPrice", "createdAt")
          VALUES ($1, $2, $3, $4, $5, $6, NOW())`,
         [itemId, orderId, item.productId, item.quantity, item.price, item.price * item.quantity]
       );
