@@ -11,11 +11,10 @@ import {
     XCircle,
     X,
     Plus,
-    Trash2,
-    ChevronLeft,
-    ChevronRight
+    Trash2
 } from 'lucide-react';
 import FilterBar from '@/components/FilterBar';
+import Table, { Column } from '@/components/Table';
 
 type Order = {
     id: string;
@@ -55,13 +54,6 @@ type OrderItem = {
     price: number;
 };
 
-type Pagination = {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-};
-
 const STATUS_OPTIONS = ['All', 'Pending', 'Shipped', 'Delivered', 'Cancelled'];
 
 const StatusPill = ({ status }: { status: string }) => {
@@ -94,9 +86,10 @@ export default function OrdersPage() {
     const [dateTo, setDateTo] = useState('');
     const [orders, setOrders] = useState<Order[]>([]);
     const [loading, setLoading] = useState(true);
-    const [pagination, setPagination] = useState<Pagination>({ page: 1, limit: 10, total: 0, totalPages: 0 });
+    const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 0 });
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [exporting, setExporting] = useState(false);
+    const [checkedRows, setCheckedRows] = useState<string[]>([]);
 
     // Create order form state
     const [customers, setCustomers] = useState<Customer[]>([]);
@@ -144,22 +137,20 @@ export default function OrdersPage() {
         }
     };
 
-    const getPageNumbers = () => {
-        const pages: (number | string)[] = [];
-        const { page, totalPages } = pagination;
-        
-        if (totalPages <= 7) {
-            for (let i = 1; i <= totalPages; i++) pages.push(i);
+    const handleCheckRow = (id: string, checked: boolean) => {
+        if (checked) {
+            setCheckedRows([...checkedRows, id]);
         } else {
-            if (page <= 3) {
-                pages.push(1, 2, 3, 4, '...', totalPages);
-            } else if (page >= totalPages - 2) {
-                pages.push(1, '...', totalPages - 3, totalPages - 2, totalPages - 1, totalPages);
-            } else {
-                pages.push(1, '...', page - 1, page, page + 1, '...', totalPages);
-            }
+            setCheckedRows(checkedRows.filter(rowId => rowId !== id));
         }
-        return pages;
+    };
+
+    const handleCheckAll = (checked: boolean) => {
+        if (checked) {
+            setCheckedRows(orders.map(order => order.id));
+        } else {
+            setCheckedRows([]);
+        }
     };
 
     const handleExport = async () => {
@@ -284,7 +275,69 @@ export default function OrdersPage() {
         setDateFrom('');
         setDateTo('');
         setPagination({ ...pagination, page: 1 });
+        setCheckedRows([]);
     };
+
+    const columns: Column<Order>[] = [
+        {
+            key: 'id',
+            header: 'Order ID',
+            render: (row) => (
+                <span className="text-sm font-black text-[#2D6A4F] hover:underline cursor-pointer">{row.id}</span>
+            )
+        },
+        {
+            key: 'customer',
+            header: 'Customer',
+            render: (row) => (
+                <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-[#E9ECEF] rounded-xl flex items-center justify-center font-black text-xs text-[#2D6A4F] shadow-sm">
+                        {row.customer.avatar}
+                    </div>
+                    <div className="flex flex-col">
+                        <span className="text-sm font-black text-[#112F28]">{row.customer.name}</span>
+                        <span className="text-[10px] font-bold text-gray-400">{row.customer.email}</span>
+                    </div>
+                </div>
+            )
+        },
+        {
+            key: 'date',
+            header: 'Date',
+            render: (row) => <span className="text-sm font-bold text-[#495057]">{row.date}</span>
+        },
+        {
+            key: 'payment',
+            header: 'Payment Method',
+            render: (row) => (
+                <div className="flex items-center gap-2">
+                    <div className="p-1.5 bg-gray-50 rounded-lg">
+                        <CreditCard size={14} className="text-[#6C757D]" />
+                    </div>
+                    <span className="text-sm font-bold text-[#112F28]">
+                        {row.payment.method} {row.payment.last4 && `•••• ${row.payment.last4}`}
+                    </span>
+                </div>
+            )
+        },
+        {
+            key: 'status',
+            header: 'Status',
+            render: (row) => <StatusPill status={row.status} />
+        },
+        {
+            key: 'amount',
+            header: 'Total Amount',
+            align: 'right',
+            render: (row) => <span className="font-black text-sm text-[#112F28]">{row.amount}</span>
+        }
+    ];
+
+    const renderRowActions = () => (
+        <button className="p-2 text-gray-400 hover:text-[#112F28] hover:bg-white rounded-xl transition-all">
+            <MoreVertical size={18} />
+        </button>
+    );
 
     return (
         <div className="space-y-8">
@@ -327,122 +380,21 @@ export default function OrdersPage() {
             />
 
             {/* Orders Table */}
-            <div className="bg-white rounded-[2.5rem] shadow-sm border border-gray-100 overflow-hidden">
-                {loading ? (
-                    <div className="flex items-center justify-center py-20">
-                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#2D6A4F]"></div>
-                    </div>
-                ) : orders.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-20">
-                        <p className="text-gray-400 font-medium">No orders found</p>
-                        {(search || statusFilter !== 'All' || dateFrom || dateTo) && (
-                            <button onClick={clearFilters} className="mt-2 text-sm font-black text-[#2D6A4F] hover:underline">
-                                Clear filters
-                            </button>
-                        )}
-                    </div>
-                ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full">
-                            <thead>
-                                <tr className="text-left bg-gray-50/50 border-b border-gray-50">
-                                    <th className="py-6 pl-8">
-                                        <input type="checkbox" className="w-4 h-4 rounded border-gray-300 text-[#2D6A4F] focus:ring-[#2D6A4F]" />
-                                    </th>
-                                    <th className="py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest px-4">Order ID</th>
-                                    <th className="py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest px-4">Customer</th>
-                                    <th className="py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest px-4">Date</th>
-                                    <th className="py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest px-4">Payment Method</th>
-                                    <th className="py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest px-4">Status</th>
-                                    <th className="py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest px-4">Total Amount</th>
-                                    <th className="py-6 text-right pr-8"></th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-50">
-                                {orders.map((order, i) => (
-                                    <tr key={i} className="group hover:bg-[#F8F9FA] transition-colors">
-                                        <td className="py-6 pl-8">
-                                            <input type="checkbox" className="w-4 h-4 rounded border-gray-300 text-[#2D6A4F] focus:ring-[#2D6A4F]" />
-                                        </td>
-                                        <td className="py-6 px-4">
-                                            <span className="text-sm font-black text-[#2D6A4F] hover:underline cursor-pointer">{order.id}</span>
-                                        </td>
-                                        <td className="py-6 px-4">
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 bg-[#E9ECEF] rounded-xl flex items-center justify-center font-black text-xs text-[#2D6A4F] shadow-sm">
-                                                    {order.customer.avatar}
-                                                </div>
-                                                <div className="flex flex-col">
-                                                    <span className="text-sm font-black text-[#112F28]">{order.customer.name}</span>
-                                                    <span className="text-[10px] font-bold text-gray-400">{order.customer.email}</span>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="py-6 px-4 text-sm font-bold text-[#495057]">{order.date}</td>
-                                        <td className="py-6 px-4">
-                                            <div className="flex items-center gap-2">
-                                                <div className="p-1.5 bg-gray-50 rounded-lg">
-                                                    <CreditCard size={14} className="text-[#6C757D]" />
-                                                </div>
-                                                <span className="text-sm font-bold text-[#112F28]">
-                                                    {order.payment.method} {order.payment.last4 && `•••• ${order.payment.last4}`}
-                                                </span>
-                                            </div>
-                                        </td>
-                                        <td className="py-6 px-4">
-                                            <StatusPill status={order.status} />
-                                        </td>
-                                        <td className="py-6 px-4 font-black text-sm text-[#112F28]">{order.amount}</td>
-                                        <td className="py-6 text-right pr-8">
-                                            <button className="p-2 text-gray-400 hover:text-[#112F28] hover:bg-white rounded-xl transition-all">
-                                                <MoreVertical size={18} />
-                                            </button>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-
-                {/* Pagination */}
-                {pagination.totalPages > 0 && (
-                    <div className="p-8 border-t border-gray-50 flex flex-col md:flex-row items-center justify-between gap-4">
-                        <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">
-                            Showing {((pagination.page - 1) * pagination.limit) + 1} to {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} entries
-                        </p>
-                        <div className="flex items-center gap-2">
-                            <button
-                                onClick={() => handlePageChange(pagination.page - 1)}
-                                disabled={pagination.page === 1}
-                                className="w-9 h-9 flex items-center justify-center rounded-xl text-xs font-black bg-white border border-gray-100 text-[#6C757D] hover:border-[#2D6A4F] hover:text-[#2D6A4F] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                <ChevronLeft size={16} />
-                            </button>
-                            {getPageNumbers().map((p, i) => (
-                                typeof p === 'number' ? (
-                                    <button
-                                        key={i}
-                                        onClick={() => handlePageChange(p)}
-                                        className={`w-9 h-9 flex items-center justify-center rounded-xl text-xs font-black transition-all ${p === pagination.page ? 'bg-[#2D6A4F] text-white shadow-lg' : 'bg-white border border-gray-100 text-[#6C757D] hover:border-[#2D6A4F] hover:text-[#2D6A4F]'}`}
-                                    >
-                                        {p}
-                                    </button>
-                                ) : (
-                                    <span key={i} className="w-9 h-9 flex items-center justify-center text-xs font-black text-gray-400">...</span>
-                                )
-                            ))}
-                            <button
-                                onClick={() => handlePageChange(pagination.page + 1)}
-                                disabled={pagination.page === pagination.totalPages}
-                                className="w-9 h-9 flex items-center justify-center rounded-xl text-xs font-black bg-white border border-gray-100 text-[#6C757D] hover:border-[#2D6A4F] hover:text-[#2D6A4F] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                <ChevronRight size={16} />
-                            </button>
-                        </div>
-                    </div>
-                )}
-            </div>
+            <Table
+                columns={columns}
+                data={orders}
+                loading={loading}
+                emptyMessage="No orders found"
+                onEmptyClear={clearFilters}
+                showCheckbox={true}
+                checkedRows={checkedRows}
+                onCheckRow={handleCheckRow}
+                onCheckAll={handleCheckAll}
+                rowKey="id"
+                pagination={pagination}
+                onPageChange={handlePageChange}
+                renderRowActions={renderRowActions}
+            />
 
             {/* Create Order Modal */}
             {showCreateModal && (
@@ -544,7 +496,7 @@ export default function OrdersPage() {
                             {/* Payment Details */}
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-black text-[#112F28] mb-2">Payment Method</label>
+                                    <label className="block text-sm font-black text-[#112F28] mb-2"> Payment Method</label>
                                     <select
                                         value={paymentMethod}
                                         onChange={(e) => setPaymentMethod(e.target.value)}
