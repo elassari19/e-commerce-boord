@@ -11,6 +11,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const search = searchParams.get('search') || '';
     const status = searchParams.get('status') || '';
+    const export_ = searchParams.get('export');
 
     let whereClause = '';
     const params: string[] = [];
@@ -45,6 +46,21 @@ export async function GET(request: NextRequest) {
     `;
 
     const orders = await AppDataSource.query(ordersQuery, params);
+
+    // Export as CSV
+    if (export_ === 'csv') {
+      const csvHeader = 'Order ID,Customer Name,Email,Date,Payment Method,Last4,Status,Amount\n';
+      const csvRows = orders.map((order: any) => 
+        `${order.orderId},"${order.firstName} ${order.lastName}",${order.email},${new Date(order.createdAt).toLocaleDateString()},${order.paymentMethod},${order.paymentLast4 || ''},${order.status},${order.totalAmount}`
+      ).join('\n');
+      
+      return new NextResponse(csvHeader + csvRows, {
+        headers: {
+          'Content-Type': 'text/csv',
+          'Content-Disposition': 'attachment; filename=orders.csv',
+        },
+      });
+    }
 
     const countQuery = `
       SELECT COUNT(*) as count 
@@ -81,6 +97,60 @@ export async function GET(request: NextRequest) {
     console.error("Error fetching orders:", error);
     return NextResponse.json(
       { error: "Failed to fetch orders" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    if (!AppDataSource.isInitialized) {
+      await AppDataSource.initialize();
+    }
+
+    const body = await request.json();
+    const { customerId, products, paymentMethod, paymentLast4, status } = body;
+
+    if (!customerId || !products || !paymentMethod) {
+      return NextResponse.json(
+        { error: "Missing required fields" },
+        { status: 400 }
+      );
+    }
+
+    // Generate order number
+    const countResult = await AppDataSource.query(`SELECT COUNT(*) as count FROM "order"`);
+    const orderNumber = `#ORD-${7653 + parseInt(countResult[0].count)}`;
+
+    // Calculate total amount
+    let totalAmount = 0;
+    for (const item of products) {
+      totalAmount += item.price * item.quantity;
+    }
+
+    // Insert order
+    const orderId = crypto.randomUUID();
+    await AppDataSource.query(
+      `INSERT INTO "order" (id, "orderNumber", "customerId", status, "paymentMethod", "paymentLast4", "totalAmount", currency, "createdAt", "updatedAt")
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NOW())`,
+      [orderId, orderNumber, customerId, status || 'Pending', paymentMethod, paymentLast4 || '', totalAmount, 'USD']
+    );
+
+    // Insert order items
+    for (const item of products) {
+      const itemId = crypto.randomUUID();
+      await AppDataSource.query(
+        `INSERT INTO "orderItem" (id, "orderId", "productId", quantity, "unitPrice", "totalPrice", "createdAt")
+         VALUES ($1, $2, $3, $4, $5, $6, NOW())`,
+        [itemId, orderId, item.productId, item.quantity, item.price, item.price * item.quantity]
+      );
+    }
+
+    return NextResponse.json({ success: true, orderId, orderNumber });
+  } catch (error) {
+    console.error("Error creating order:", error);
+    return NextResponse.json(
+      { error: "Failed to create order" },
       { status: 500 }
     );
   }

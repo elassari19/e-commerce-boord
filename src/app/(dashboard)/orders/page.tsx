@@ -11,7 +11,10 @@ import {
     CheckCircle2,
     Clock,
     Truck,
-    XCircle
+    XCircle,
+    X,
+    Plus,
+    Trash2
 } from 'lucide-react';
 
 type Order = {
@@ -28,6 +31,28 @@ type Order = {
     };
     status: string;
     amount: string;
+};
+
+type Customer = {
+    id: string;
+    name: string;
+    email: string;
+    phone: string;
+};
+
+type Product = {
+    id: string;
+    name: string;
+    sku: string;
+    price: number;
+    stock: number;
+};
+
+type OrderItem = {
+    productId: string;
+    productName: string;
+    quantity: number;
+    price: number;
 };
 
 const StatusPill = ({ status }: { status: string }) => {
@@ -58,6 +83,18 @@ export default function OrdersPage() {
     const [orders, setOrders] = useState<Order[]>([]);
     const [loading, setLoading] = useState(true);
     const [total, setTotal] = useState(0);
+    const [showCreateModal, setShowCreateModal] = useState(false);
+    const [exporting, setExporting] = useState(false);
+
+    // Create order form state
+    const [customers, setCustomers] = useState<Customer[]>([]);
+    const [products, setProducts] = useState<Product[]>([]);
+    const [selectedCustomer, setSelectedCustomer] = useState('');
+    const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
+    const [paymentMethod, setPaymentMethod] = useState('Visa');
+    const [paymentLast4, setPaymentLast4] = useState('');
+    const [orderStatus, setOrderStatus] = useState('Pending');
+    const [creating, setCreating] = useState(false);
 
     useEffect(() => {
         const fetchOrders = async () => {
@@ -84,6 +121,121 @@ export default function OrdersPage() {
         return () => clearTimeout(debounce);
     }, [search]);
 
+    const handleExport = async () => {
+        setExporting(true);
+        try {
+            const response = await fetch('/api/orders?export=csv');
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'orders.csv';
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+        } catch (error) {
+            console.error('Failed to export orders:', error);
+        } finally {
+            setExporting(false);
+        }
+    };
+
+    const openCreateModal = async () => {
+        setShowCreateModal(true);
+        try {
+            const [customersRes, productsRes] = await Promise.all([
+                fetch('/api/customers'),
+                fetch('/api/products')
+            ]);
+            const customersData = await customersRes.json();
+            const productsData = await productsRes.json();
+            setCustomers(customersData.customers);
+            setProducts(productsData.products);
+        } catch (error) {
+            console.error('Failed to fetch form data:', error);
+        }
+    };
+
+    const addProduct = (product: Product) => {
+        const existing = orderItems.find(item => item.productId === product.id);
+        if (existing) {
+            setOrderItems(orderItems.map(item => 
+                item.productId === product.id 
+                    ? { ...item, quantity: item.quantity + 1 }
+                    : item
+            ));
+        } else {
+            setOrderItems([...orderItems, {
+                productId: product.id,
+                productName: product.name,
+                quantity: 1,
+                price: product.price
+            }]);
+        }
+    };
+
+    const removeProduct = (productId: string) => {
+        setOrderItems(orderItems.filter(item => item.productId !== productId));
+    };
+
+    const updateQuantity = (productId: string, quantity: number) => {
+        if (quantity <= 0) {
+            removeProduct(productId);
+        } else {
+            setOrderItems(orderItems.map(item => 
+                item.productId === productId ? { ...item, quantity } : item
+            ));
+        }
+    };
+
+    const calculateTotal = () => {
+        return orderItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+    };
+
+    const handleCreateOrder = async () => {
+        if (!selectedCustomer || orderItems.length === 0) {
+            alert('Please select a customer and add at least one product');
+            return;
+        }
+
+        setCreating(true);
+        try {
+            const response = await fetch('/api/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    customerId: selectedCustomer,
+                    products: orderItems,
+                    paymentMethod,
+                    paymentLast4,
+                    status: orderStatus
+                })
+            });
+
+            if (response.ok) {
+                setShowCreateModal(false);
+                setSelectedCustomer('');
+                setOrderItems([]);
+                setPaymentLast4('');
+                // Refresh orders
+                const ordersRes = await fetch('/api/orders');
+                const data = await ordersRes.json();
+                if (data.orders) {
+                    setOrders(data.orders);
+                    setTotal(data.total);
+                }
+            } else {
+                alert('Failed to create order');
+            }
+        } catch (error) {
+            console.error('Failed to create order:', error);
+            alert('Failed to create order');
+        } finally {
+            setCreating(false);
+        }
+    };
+
     return (
         <div className="space-y-8">
             {/* Header Info */}
@@ -93,10 +245,17 @@ export default function OrdersPage() {
                     <p className="text-sm text-gray-400 font-medium">Manage and track your customer orders and transactions.</p>
                 </div>
                 <div className="flex gap-3">
-                    <button className="bg-white border border-gray-100 text-[#112F28] px-6 py-2.5 rounded-xl text-sm font-black transition-all shadow-sm flex items-center gap-2 hover:bg-gray-50">
-                        Export Data <ChevronDown size={16} />
+                    <button 
+                        onClick={handleExport}
+                        disabled={exporting}
+                        className="bg-white border border-gray-100 text-[#112F28] px-6 py-2.5 rounded-xl text-sm font-black transition-all shadow-sm flex items-center gap-2 hover:bg-gray-50 disabled:opacity-50"
+                    >
+                        {exporting ? 'Exporting...' : 'Export Data'} <ChevronDown size={16} />
                     </button>
-                    <button className="bg-[#2D6A4F] text-white px-6 py-2.5 rounded-xl text-sm font-black transition-all shadow-lg hover:bg-[#1A3C34] flex items-center gap-2">
+                    <button 
+                        onClick={openCreateModal}
+                        className="bg-[#2D6A4F] text-white px-6 py-2.5 rounded-xl text-sm font-black transition-all shadow-lg hover:bg-[#1A3C34] flex items-center gap-2"
+                    >
                         Create Order
                     </button>
                 </div>
@@ -206,6 +365,165 @@ export default function OrdersPage() {
                     </div>
                 </div>
             </div>
+
+            {/* Create Order Modal */}
+            {showCreateModal && (
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                    <div className="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+                        <div className="flex items-center justify-between p-6 border-b border-gray-100">
+                            <h3 className="text-xl font-black text-[#112F28]">Create New Order</h3>
+                            <button 
+                                onClick={() => setShowCreateModal(false)}
+                                className="p-2 text-gray-400 hover:text-[#112F28] hover:bg-gray-100 rounded-xl transition-all"
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+                        
+                        <div className="p-6 space-y-6">
+                            {/* Customer Selection */}
+                            <div>
+                                <label className="block text-sm font-black text-[#112F28] mb-2">Customer</label>
+                                <select
+                                    value={selectedCustomer}
+                                    onChange={(e) => setSelectedCustomer(e.target.value)}
+                                    className="w-full px-4 py-3 bg-gray-50 border-none rounded-2xl text-sm focus:ring-2 focus:ring-[#2D6A4F]/20 outline-none font-medium"
+                                >
+                                    <option value="">Select a customer</option>
+                                    {customers.map(customer => (
+                                        <option key={customer.id} value={customer.id}>
+                                            {customer.name} - {customer.email}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            {/* Products Selection */}
+                            <div>
+                                <label className="block text-sm font-black text-[#112F28] mb-2">Add Products</label>
+                                <div className="grid grid-cols-2 gap-2 mb-3">
+                                    {products.map(product => (
+                                        <button
+                                            key={product.id}
+                                            onClick={() => addProduct(product)}
+                                            className="flex items-center gap-2 px-3 py-2 bg-gray-50 hover:bg-[#E7F3EF] rounded-xl text-left transition-all"
+                                        >
+                                            <Plus size={16} className="text-[#2D6A4F]" />
+                                            <div className="flex-1 min-w-0">
+                                                <p className="text-xs font-black text-[#112F28] truncate">{product.name}</p>
+                                                <p className="text-[10px] text-gray-400">${product.price.toFixed(2)} • {product.stock} stock</p>
+                                            </div>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Order Items */}
+                            {orderItems.length > 0 && (
+                                <div>
+                                    <label className="block text-sm font-black text-[#112F28] mb-2">Order Items</label>
+                                    <div className="space-y-2">
+                                        {orderItems.map(item => (
+                                            <div key={item.productId} className="flex items-center gap-3 px-4 py-3 bg-gray-50 rounded-2xl">
+                                                <div className="flex-1">
+                                                    <p className="text-sm font-black text-[#112F28]">{item.productName}</p>
+                                                    <p className="text-xs text-gray-400">${item.price.toFixed(2)} each</p>
+                                                </div>
+                                                <div className="flex items-center gap-2">
+                                                    <button
+                                                        onClick={() => updateQuantity(item.productId, item.quantity - 1)}
+                                                        className="w-8 h-8 bg-white rounded-lg flex items-center justify-center text-[#112F28] hover:bg-gray-100"
+                                                    >
+                                                        -
+                                                    </button>
+                                                    <span className="w-8 text-center font-black text-sm">{item.quantity}</span>
+                                                    <button
+                                                        onClick={() => updateQuantity(item.productId, item.quantity + 1)}
+                                                        className="w-8 h-8 bg-white rounded-lg flex items-center justify-center text-[#112F28] hover:bg-gray-100"
+                                                    >
+                                                        +
+                                                    </button>
+                                                </div>
+                                                <div className="text-right w-20">
+                                                    <p className="text-sm font-black text-[#112F28]">${(item.price * item.quantity).toFixed(2)}</p>
+                                                </div>
+                                                <button
+                                                    onClick={() => removeProduct(item.productId)}
+                                                    className="p-2 text-gray-400 hover:text-red-500 transition-colors"
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
+                                            </div>
+                                        ))}
+                                        <div className="flex justify-between px-4 py-3 bg-[#E7F3EF] rounded-2xl">
+                                            <span className="text-sm font-black text-[#112F28]">Total</span>
+                                            <span className="text-lg font-black text-[#2D6A4F]">${calculateTotal().toFixed(2)}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Payment Details */}
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-black text-[#112F28] mb-2">Payment Method</label>
+                                    <select
+                                        value={paymentMethod}
+                                        onChange={(e) => setPaymentMethod(e.target.value)}
+                                        className="w-full px-4 py-3 bg-gray-50 border-none rounded-2xl text-sm focus:ring-2 focus:ring-[#2D6A4F]/20 outline-none font-medium"
+                                    >
+                                        <option value="Visa">Visa</option>
+                                        <option value="Mastercard">Mastercard</option>
+                                        <option value="PayPal">PayPal</option>
+                                        <option value="Apple Pay">Apple Pay</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-black text-[#112F28] mb-2">Card Last 4 (optional)</label>
+                                    <input
+                                        type="text"
+                                        value={paymentLast4}
+                                        onChange={(e) => setPaymentLast4(e.target.value.slice(0, 4))}
+                                        placeholder="1234"
+                                        className="w-full px-4 py-3 bg-gray-50 border-none rounded-2xl text-sm focus:ring-2 focus:ring-[#2D6A4F]/20 outline-none font-medium"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Status */}
+                            <div>
+                                <label className="block text-sm font-black text-[#112F28] mb-2">Order Status</label>
+                                <select
+                                    value={orderStatus}
+                                    onChange={(e) => setOrderStatus(e.target.value)}
+                                    className="w-full px-4 py-3 bg-gray-50 border-none rounded-2xl text-sm focus:ring-2 focus:ring-[#2D6A4F]/20 outline-none font-medium"
+                                >
+                                    <option value="Pending">Pending</option>
+                                    <option value="Shipped">Shipped</option>
+                                    <option value="Delivered">Delivered</option>
+                                    <option value="Cancelled">Cancelled</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div className="flex gap-3 p-6 border-t border-gray-100">
+                            <button
+                                onClick={() => setShowCreateModal(false)}
+                                className="flex-1 px-6 py-3 bg-gray-100 text-[#112F28] rounded-2xl text-sm font-black transition-all hover:bg-gray-200"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleCreateOrder}
+                                disabled={creating || !selectedCustomer || orderItems.length === 0}
+                                className="flex-1 px-6 py-3 bg-[#2D6A4F] text-white rounded-2xl text-sm font-black transition-all hover:bg-[#1A3C34] disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                {creating ? 'Creating...' : 'Create Order'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
