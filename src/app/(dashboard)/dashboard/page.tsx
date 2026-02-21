@@ -168,7 +168,6 @@ export default function Dashboard() {
             </div>
         );
     }
-    console.log('data', data);
 
     const totalCategorySales = data.categories.reduce((sum, cat) => sum + cat.sales, 0);
     const isPositiveTrend = parseFloat(data.trendPercent) >= 0;

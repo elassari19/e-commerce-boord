@@ -13,8 +13,9 @@ import {
     Search,
     Bell,
     Mail,
-    ChevronDown,
-    ShoppingBasket
+    User,
+    ShoppingBasket,
+    ChevronDown
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
@@ -67,19 +68,6 @@ export default function DashboardLayout({
                     <span className="text-xl font-bold tracking-tight text-[#112F28]">Visualboord</span>
                 </div>
 
-                <div className="px-4 mb-6">
-                    <div className="bg-white border border-gray-100 rounded-xl p-3 flex items-center justify-between cursor-pointer hover:bg-gray-50 transition-colors shadow-sm">
-                        <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 bg-[#E9ECEF] rounded-md flex items-center justify-center font-bold text-xs text-[#2D6A4F]">BV</div>
-                            <div className="flex flex-col">
-                                <span className="text-sm font-semibold text-[#212529]">Barudak visual</span>
-                                <span className="text-[10px] text-gray-400">Workspace</span>
-                            </div>
-                        </div>
-                        <ChevronDown size={14} className="text-gray-400" />
-                    </div>
-                </div>
-
                 <nav className="flex-1 px-4 space-y-6">
                     <div>
                         <h3 className="text-[10px] uppercase tracking-wider text-gray-400 font-bold mb-4 ml-2">General</h3>
@@ -102,16 +90,25 @@ export default function DashboardLayout({
                     </div>
                 </nav>
 
-                <div className="p-4">
+                <div className="p-4 mt-auto">
                     <div className="bg-white border border-gray-100 rounded-2xl p-4 relative overflow-hidden group shadow-sm">
-                        <div className="bg-[#E7F3EF] w-10 h-10 rounded-xl flex items-center justify-center mb-4">
-                            <ShoppingBasket size={20} className="text-[#2D6A4F]" />
+                        <div className="flex items-center gap-3 mb-3">
+                            <div className="w-10 h-10 rounded-full bg-[#E7F3EF] flex items-center justify-center">
+                                <User size={20} className="text-[#2D6A4F]" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                                <h4 className="text-sm font-bold text-[#112F28] truncate">Fadhilah rizky</h4>
+                                <p className="text-[10px] text-gray-400 font-medium truncate">fadhilah@example.com</p>
+                            </div>
                         </div>
-                        <h4 className="text-sm font-bold text-[#112F28] mb-1">Upgrade your plan</h4>
-                        <p className="text-[10px] text-gray-400 mb-4 font-medium">You're now using Free plan. Upgrade to unlock all features.</p>
-                        <button className="w-full bg-[#2D6A4F] text-white py-2 rounded-xl text-xs font-bold hover:bg-[#1A3C34] transition-colors">
-                            Upgrade Plan
-                        </button>
+                        <div className="flex gap-2">
+                            <button className="flex-1 bg-[#E7F3EF] text-[#2D6A4F] py-2 rounded-xl text-xs font-bold hover:bg-[#d1e9de] transition-colors">
+                                Profile
+                            </button>
+                            <button className="flex-1 bg-gray-100 text-gray-600 py-2 rounded-xl text-xs font-bold hover:bg-gray-200 transition-colors">
+                                Logout
+                            </button>
+                        </div>
                     </div>
                 </div>
             </aside>
