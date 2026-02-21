@@ -2,6 +2,13 @@ import "reflect-metadata";
 import { DataSource, DataSourceOptions } from "typeorm";
 import * as dotenv from "dotenv";
 import { Payment } from "./entities/payment.entity";
+import { Category } from "./entities/category.entity";
+import { Product } from "./entities/product.entity";
+import { Customer } from "./entities/customer.entity";
+import { Order } from "./entities/order.entity";
+import { OrderItem } from "./entities/order-item.entity";
+import { Conversation } from "./entities/conversation.entity";
+import { Message } from "./entities/message.entity";
 
 dotenv.config();
 
@@ -14,7 +21,16 @@ const options: DataSourceOptions = {
   database: process.env.DB_NAME || "delicom_payment_ledger",
   synchronize: true,
   logging: true,
-  entities: [Payment],
+  entities: [
+    Payment,
+    Category,
+    Product,
+    Customer,
+    Order,
+    OrderItem,
+    Conversation,
+    Message,
+  ],
   migrations: [],
   subscribers: [],
 };
