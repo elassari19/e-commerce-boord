@@ -1,5 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, OneToMany } from "typeorm";
-import { Product } from "./product.entity";
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from "typeorm";
 
 @Entity()
 export class Category {
@@ -14,9 +13,6 @@ export class Category {
 
   @Column({ type: "varchar", nullable: true })
   image!: string;
-
-  @OneToMany(() => Product, (product) => product.category)
-  products!: Product[];
 
   @CreateDateColumn()
   createdAt!: Date;

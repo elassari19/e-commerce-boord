@@ -1,6 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, OneToMany, JoinColumn } from "typeorm";
-import { Customer } from "./customer.entity";
-import { Message } from "./message.entity";
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from "typeorm";
 
 @Entity()
 export class Conversation {
@@ -10,10 +8,6 @@ export class Conversation {
   @Column({ type: "uuid" })
   customerId!: string;
 
-  @ManyToOne(() => Customer, (customer) => customer.conversations)
-  @JoinColumn({ name: "customerId" })
-  customer!: Customer;
-
   @Column({ type: "varchar", nullable: true })
   lastMessage!: string;
 
@@ -22,9 +16,6 @@ export class Conversation {
 
   @Column({ type: "boolean", default: false })
   isActive!: boolean;
-
-  @OneToMany(() => Message, (message) => message.conversation)
-  messages!: Message[];
 
   @CreateDateColumn()
   createdAt!: Date;

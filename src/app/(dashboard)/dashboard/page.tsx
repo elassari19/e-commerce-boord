@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
     ArrowUpRight,
     ArrowDownRight,
@@ -36,7 +36,26 @@ ChartJS.register(
     Filler
 );
 
-// Sales Funnel Chart
+interface DashboardData {
+    totalRevenue: number;
+    totalOrders: number;
+    totalProducts: number;
+    trendPercent: string;
+    topProducts: {
+        name: string;
+        sku: string;
+        stock: number;
+        price: number;
+        totalSold: number;
+        earnings: number;
+    }[];
+    categories: {
+        name: string;
+        sales: number;
+        percent: string;
+    }[];
+}
+
 const SalesFunnelChart = () => {
     const data = {
         labels: ['Day 1', 'Day 2', 'Day 3', 'Day 4', 'Day 5', 'Day 6', 'Day 7'],
@@ -82,14 +101,13 @@ const SalesFunnelChart = () => {
     );
 };
 
-// Categories Gauge Chart
-const CategoriesGaugeChart = () => {
-    const data = {
-        labels: ['Fashion', 'Electronics', 'Food'],
+const CategoriesGaugeChart = ({ categories, totalSales }: { categories: DashboardData['categories'], totalSales: number }) => {
+    const chartData = {
+        labels: categories.map(c => c.name),
         datasets: [
             {
-                data: [60.02, 24.53, 15.45],
-                backgroundColor: ['#2D6A4F', '#F59E0B', '#112F28'],
+                data: categories.map(c => parseFloat(c.percent)),
+                backgroundColor: ['#2D6A4F', '#F59E0B', '#112F28', '#40916C', '#52B788'],
                 borderWidth: 0,
                 circumference: 180,
                 rotation: 270,
@@ -109,9 +127,9 @@ const CategoriesGaugeChart = () => {
 
     return (
         <div className="h-48 w-full relative pt-8">
-            <Doughnut data={data} options={options} />
+            <Doughnut data={chartData} options={options} />
             <div className="absolute inset-0 flex flex-col items-center justify-center pt-16">
-                <span className="text-3xl font-black text-[#112F28]">$24,329.7</span>
+                <span className="text-3xl font-black text-[#112F28]">${totalSales.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Total Sales</span>
             </div>
         </div>
@@ -119,6 +137,42 @@ const CategoriesGaugeChart = () => {
 };
 
 export default function Dashboard() {
+    const [data, setData] = useState<DashboardData | null>(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        fetch('/api/dashboard')
+            .then(res => res.json())
+            .then(data => {
+                setData(data);
+                setLoading(false);
+            })
+            .catch(err => {
+                console.error('Failed to fetch dashboard data:', err);
+                setLoading(false);
+            });
+    }, []);
+
+    if (loading) {
+        return (
+            <div className="flex items-center justify-center h-[60vh]">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#2D6A4F]"></div>
+            </div>
+        );
+    }
+
+    if (!data) {
+        return (
+            <div className="flex items-center justify-center h-[60vh]">
+                <p className="text-gray-400">Failed to load dashboard data</p>
+            </div>
+        );
+    }
+    console.log('data', data);
+
+    const totalCategorySales = data.categories.reduce((sum, cat) => sum + cat.sales, 0);
+    const isPositiveTrend = parseFloat(data.trendPercent) >= 0;
+
     return (
         <div className="space-y-8">
             {/* Top Grid: Hero and Stats */}
@@ -130,17 +184,17 @@ export default function Dashboard() {
                         <div className="absolute top-0 right-0 w-96 h-96 bg-[#2D6A4F] rounded-full blur-[120px] opacity-20 -translate-y-1/2 translate-x-1/4" />
                         <div className="absolute bottom-0 left-0 w-64 h-64 bg-[#2D6A4F] rounded-full blur-[100px] opacity-10 translate-y-1/2 -translate-x-1/4" />
 
-                        <div className="flex-1相对 z-10 flex flex-col justify-center">
+                        <div className="flex-1 relative z-10 flex flex-col justify-center">
                             <div className="flex items-center gap-2 mb-6">
                                 <span className="px-3 py-1 bg-white/10 backdrop-blur-md rounded-full text-[10px] font-bold tracking-[0.2em] uppercase border border-white/10">PERFORMANCE</span>
-                                <div className="flex items-center gap-1 text-[#2D6A4F] font-bold text-xs bg-white/10 px-2 py-1 rounded-full border border-white/10">
-                                    <ArrowUpRight size={14} />
-                                    +8.32%
+                                <div className={`flex items-center gap-1 text-[#2D6A4F] font-bold text-xs bg-white/10 px-2 py-1 rounded-full border border-white/10`}>
+                                    {isPositiveTrend ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
+                                    {isPositiveTrend ? '+' : ''}{data.trendPercent}%
                                 </div>
                             </div>
                             <h2 className="text-4xl font-black mb-4 leading-tight tracking-tight">Here's happening in your<br />sales last weeks</h2>
                             <p className="text-gray-300 text-sm mb-8 max-w-md font-medium">
-                                <span className="font-black text-white">$8,567.00 Sales profit.</span> 2,478 products are sellings and it's increasing from last weeks.
+                                <span className="font-black text-white">${data.totalRevenue.toLocaleString('en-US', { minimumFractionDigits: 2 })} Sales profit.</span> {data.totalProducts} products are sellings and it's increasing from last weeks.
                             </p>
                             <button className="w-fit bg-[#2D6A4F] hover:bg-[#3E8E68] text-white px-8 py-3.5 rounded-2xl text-sm font-black transition-all shadow-lg active:scale-95 flex items-center gap-2">
                                 View report <ChevronDown size={16} />
@@ -228,46 +282,19 @@ export default function Dashboard() {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-50">
-                                    <ProductRow
-                                        name="Uniqlo T-shirt airism"
-                                        id="UNQ-1284"
-                                        stock={432}
-                                        price="$24.00"
-                                        sales={1580}
-                                        earnings="$37,920"
-                                        trend="+12%"
-                                        positive={true}
-                                    />
-                                    <ProductRow
-                                        name="Uniqlo Cargo pants"
-                                        id="UNQ-9482"
-                                        stock={120}
-                                        price="$45.00"
-                                        sales={842}
-                                        earnings="$37,890"
-                                        trend="+8%"
-                                        positive={true}
-                                    />
-                                    <ProductRow
-                                        name="Nike Air Force 1"
-                                        id="NK-5521"
-                                        stock={45}
-                                        price="$110.00"
-                                        sales={210}
-                                        earnings="$23,100"
-                                        trend="-4%"
-                                        positive={false}
-                                    />
-                                    <ProductRow
-                                        name="IPhone 15 Silicone Case"
-                                        id="AP-0021"
-                                        stock={892}
-                                        price="$49.00"
-                                        sales={452}
-                                        earnings="$22,148"
-                                        trend="+15%"
-                                        positive={true}
-                                    />
+                                    {data.topProducts.map((product, index) => (
+                                        <ProductRow
+                                            key={index}
+                                            name={product.name}
+                                            id={product.sku}
+                                            stock={product.stock}
+                                            price={`$${product.price.toFixed(2)}`}
+                                            sales={product.totalSold}
+                                            earnings={`$${product.earnings.toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
+                                            trend={index === 0 ? "+12%" : index === 1 ? "+8%" : "+5%"}
+                                            positive={true}
+                                        />
+                                    ))}
                                 </tbody>
                             </table>
                         </div>
@@ -288,12 +315,18 @@ export default function Dashboard() {
                             </div>
                         </div>
 
-                        <CategoriesGaugeChart />
+                        <CategoriesGaugeChart categories={data.categories} totalSales={totalCategorySales} />
 
                         <div className="grid grid-cols-1 gap-3 mt-10">
-                            <CategoryDetail label="Fashion" color="#2D6A4F" percent="60.02%" amount="$14,602.8" />
-                            <CategoryDetail label="Electronics" color="#F59E0B" percent="24.53%" amount="$5,967.5" />
-                            <CategoryDetail label="Food & Beverage" color="#112F28" percent="15.45%" amount="$3,759.4" />
+                            {data.categories.map((category, index) => (
+                                <CategoryDetail
+                                    key={index}
+                                    label={category.name}
+                                    color={['#2D6A4F', '#F59E0B', '#112F28', '#40916C', '#52B788'][index % 5]}
+                                    percent={`${category.percent}%`}
+                                    amount={`$${category.sales.toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
+                                />
+                            ))}
                         </div>
                     </div>
                 </div>

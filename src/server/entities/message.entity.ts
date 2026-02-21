@@ -1,5 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, ManyToOne, JoinColumn } from "typeorm";
-import { Conversation } from "./conversation.entity";
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn } from "typeorm";
 
 @Entity()
 export class Message {
@@ -8,10 +7,6 @@ export class Message {
 
   @Column({ type: "uuid" })
   conversationId!: string;
-
-  @ManyToOne(() => Conversation, (conversation) => conversation.messages)
-  @JoinColumn({ name: "conversationId" })
-  conversation!: Conversation;
 
   @Column({ type: "text" })
   content!: string;

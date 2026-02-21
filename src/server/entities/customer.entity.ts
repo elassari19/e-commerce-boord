@@ -1,6 +1,5 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, OneToMany } from "typeorm";
 import { Order } from "./order.entity";
-import { Conversation } from "./conversation.entity";
 
 @Entity()
 export class Customer {
@@ -27,9 +26,6 @@ export class Customer {
 
   @OneToMany(() => Order, (order) => order.customer)
   orders!: Order[];
-
-  @OneToMany(() => Conversation, (conversation) => conversation.customer)
-  conversations!: Conversation[];
 
   @CreateDateColumn()
   createdAt!: Date;

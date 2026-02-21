@@ -1,6 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, OneToMany, JoinColumn } from "typeorm";
-import { Category } from "./category.entity";
-import { OrderItem } from "./order-item.entity";
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from "typeorm";
 
 export enum ProductStatus {
   ACTIVE = "Active",
@@ -49,15 +47,8 @@ export class Product {
   @Column({ type: "varchar", nullable: true })
   categoryId!: string;
 
-  @ManyToOne(() => Category, (category) => category.products, { nullable: true })
-  @JoinColumn({ name: "categoryId" })
-  category!: Category;
-
   @Column({ type: "varchar", nullable: true })
   image!: string;
-
-  @OneToMany(() => OrderItem, (item) => item.product)
-  orderItems!: OrderItem[];
 
   @CreateDateColumn()
   createdAt!: Date;

@@ -1,6 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, OneToMany, JoinColumn } from "typeorm";
-import { Customer } from "./customer.entity";
-import { OrderItem } from "./order-item.entity";
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from "typeorm";
 
 export enum OrderStatus {
   PENDING = "Pending",
@@ -20,10 +18,6 @@ export class Order {
   @Column({ type: "uuid" })
   customerId!: string;
 
-  @ManyToOne(() => Customer)
-  @JoinColumn({ name: "customerId" })
-  customer!: Customer;
-
   @Column({
     type: "varchar",
     default: OrderStatus.PENDING
@@ -41,9 +35,6 @@ export class Order {
 
   @Column({ type: "varchar", default: "USD" })
   currency!: string;
-
-  @OneToMany(() => OrderItem, (item) => item.order, { cascade: true })
-  items!: OrderItem[];
 
   @CreateDateColumn()
   createdAt!: Date;
