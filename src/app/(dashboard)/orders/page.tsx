@@ -2,11 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import {
-    Search,
     MoreVertical,
     ChevronDown,
-    Filter,
-    Calendar,
     CreditCard,
     CheckCircle2,
     Clock,
@@ -18,6 +15,7 @@ import {
     ChevronLeft,
     ChevronRight
 } from 'lucide-react';
+import FilterBar from '@/components/FilterBar';
 
 type Order = {
     id: string;
@@ -64,6 +62,8 @@ type Pagination = {
     totalPages: number;
 };
 
+const STATUS_OPTIONS = ['All', 'Pending', 'Shipped', 'Delivered', 'Cancelled'];
+
 const StatusPill = ({ status }: { status: string }) => {
     const styles: Record<string, string> = {
         'Delivered': 'bg-[#E7F3EF] text-[#2D6A4F]',
@@ -87,8 +87,6 @@ const StatusPill = ({ status }: { status: string }) => {
     );
 };
 
-const STATUS_OPTIONS = ['All', 'Pending', 'Shipped', 'Delivered', 'Cancelled'];
-
 export default function OrdersPage() {
     const [search, setSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState('All');
@@ -99,10 +97,6 @@ export default function OrdersPage() {
     const [pagination, setPagination] = useState<Pagination>({ page: 1, limit: 10, total: 0, totalPages: 0 });
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [exporting, setExporting] = useState(false);
-
-    // Filter dropdown state
-    const [showStatusDropdown, setShowStatusDropdown] = useState(false);
-    const [showDateDropdown, setShowDateDropdown] = useState(false);
 
     // Create order form state
     const [customers, setCustomers] = useState<Customer[]>([]);
@@ -318,88 +312,19 @@ export default function OrdersPage() {
             </div>
 
             {/* Filter Bar */}
-            <div className="bg-white rounded-[2rem] p-4 shadow-sm border border-gray-100 flex flex-col md:flex-row items-center gap-4">
-                <div className="relative flex-1 group w-full">
-                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-hover:text-[#2D6A4F] transition-colors" size={20} />
-                    <input
-                        type="text"
-                        placeholder="Search orders by ID, customer..."
-                        value={search}
-                        onChange={(e) => { setSearch(e.target.value); setPagination({ ...pagination, page: 1 }); }}
-                        className="w-full pl-12 pr-4 py-3 bg-gray-50 border-none rounded-2xl text-sm focus:ring-2 focus:ring-[#2D6A4F]/20 outline-none transition-all font-medium"
-                    />
-                </div>
-                <div className="flex items-center gap-3 w-full md:w-auto">
-                    {/* Status Filter */}
-                    <div className="relative">
-                        <button 
-                            onClick={() => { setShowStatusDropdown(!showStatusDropdown); setShowDateDropdown(false); }}
-                            className="flex items-center gap-2 px-6 py-3 bg-white border border-gray-50 rounded-2xl text-xs font-black text-[#112F28] hover:bg-gray-50 hover:border-gray-100 transition-all shadow-sm w-full md:w-auto"
-                        >
-                            <Filter size={18} />
-                            {statusFilter === 'All' ? 'All Status' : statusFilter}
-                            <ChevronDown size={14} className={`ml-2 text-gray-400 transition-transform ${showStatusDropdown ? 'rotate-180' : ''}`} />
-                        </button>
-                        {showStatusDropdown && (
-                            <div className="absolute top-full left-0 mt-2 w-48 bg-white rounded-2xl shadow-lg border border-gray-100 py-2 z-50">
-                                {STATUS_OPTIONS.map(status => (
-                                    <button
-                                        key={status}
-                                        onClick={() => { setStatusFilter(status); setShowStatusDropdown(false); setPagination({ ...pagination, page: 1 }); }}
-                                        className={`w-full text-left px-4 py-2 text-sm font-medium hover:bg-gray-50 ${statusFilter === status ? 'bg-[#E7F3EF] text-[#2D6A4F]' : 'text-[#112F28]'}`}
-                                    >
-                                        {status}
-                                    </button>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Date Filter */}
-                    <div className="relative">
-                        <button 
-                            onClick={() => { setShowDateDropdown(!showDateDropdown); setShowStatusDropdown(false); }}
-                            className="flex items-center gap-2 px-6 py-3 bg-white border border-gray-50 rounded-2xl text-xs font-black text-[#112F28] hover:bg-gray-50 hover:border-gray-100 transition-all shadow-sm w-full md:w-auto"
-                        >
-                            <Calendar size={18} />
-                            {dateFrom || dateTo ? 'Date Set' : 'Select Date'}
-                            <ChevronDown size={14} className={`ml-2 text-gray-400 transition-transform ${showDateDropdown ? 'rotate-180' : ''}`} />
-                        </button>
-                        {showDateDropdown && (
-                            <div className="absolute top-full left-0 mt-2 w-72 bg-white rounded-2xl shadow-lg border border-gray-100 p-4 z-50">
-                                <div className="space-y-3">
-                                    <div>
-                                        <label className="text-xs font-black text-gray-400 uppercase">From</label>
-                                        <input
-                                            type="date"
-                                            value={dateFrom}
-                                            onChange={(e) => { setDateFrom(e.target.value); setPagination({ ...pagination, page: 1 }); }}
-                                            className="w-full mt-1 px-3 py-2 bg-gray-50 border-none rounded-xl text-sm"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="text-xs font-black text-gray-400 uppercase">To</label>
-                                        <input
-                                            type="date"
-                                            value={dateTo}
-                                            onChange={(e) => { setDateTo(e.target.value); setPagination({ ...pagination, page: 1 }); }}
-                                            className="w-full mt-1 px-3 py-2 bg-gray-50 border-none rounded-xl text-sm"
-                                        />
-                                    </div>
-                                    {(dateFrom || dateTo) && (
-                                        <button
-                                            onClick={clearFilters}
-                                            className="w-full text-center text-xs font-black text-red-500 hover:underline"
-                                        >
-                                            Clear Filters
-                                        </button>
-                                    )}
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </div>
+            <FilterBar
+                searchPlaceholder="Search orders by ID, customer..."
+                searchTargets={['order ID', 'customer name', 'email']}
+                onSearchChange={(value) => { setSearch(value); setPagination({ ...pagination, page: 1 }); }}
+                statusOptions={STATUS_OPTIONS}
+                selectedStatus={statusFilter}
+                onStatusChange={(value) => { setStatusFilter(value); setPagination({ ...pagination, page: 1 }); }}
+                dateFrom={dateFrom}
+                dateTo={dateTo}
+                onDateChange={(from, to) => { setDateFrom(from); setDateTo(to); setPagination({ ...pagination, page: 1 }); }}
+                onClearFilters={clearFilters}
+                hasActiveFilters={search !== '' || statusFilter !== 'All' || dateFrom !== '' || dateTo !== ''}
+            />
 
             {/* Orders Table */}
             <div className="bg-white rounded-[2.5rem] shadow-sm border border-gray-100 overflow-hidden">
