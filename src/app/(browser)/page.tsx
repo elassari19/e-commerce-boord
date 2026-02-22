@@ -1,9 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
 import {
-  Heart,
-  ShoppingBag,
-  Menu,
   ArrowRight,
   ChevronLeft,
   ChevronRight,
@@ -14,6 +11,8 @@ import {
   Share2
 } from 'lucide-react';
 import SearchBar from '@/components/SearchBar';
+import Header from '@/components/Header';
+import ProductCard from '@/components/ProductCard';
 
 async function getCategories() {
   try {
@@ -73,25 +72,7 @@ export default async function BrowserPage() {
             <a className="hover:text-[#285207] transition-colors" href="#">What's New</a>
           </div>
           {/* Action Buttons */}
-          <div className="flex items-center gap-2 md:gap-4">
-            <button className="p-2 hover:bg-slate-100 rounded-full transition-colors relative">
-              <Heart className="w-5 h-5" />
-            </button>
-            <button className="p-2 hover:bg-slate-100 rounded-full transition-colors relative">
-              <ShoppingBag className="w-5 h-5" />
-              <span className="absolute top-1 right-1 bg-[#285207] text-white text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full">3</span>
-            </button>
-            <div className="h-8 w-8 rounded-full bg-[#285207]/20 flex items-center justify-center cursor-pointer overflow-hidden border border-[#285207]/30">
-              <img
-                alt="Profile"
-                className="w-full h-full object-cover"
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuA79RumlrxprfrP6jjwWvTOgue3QtHQaQ7o9N0iDKi1QgGEqPoh027K-OcmCJV4IQdXKQokkL5D2beqBSsu0TVx8lqHE6NMi5kt2pbzpPwWqX2hgA6JlPZFaDKXB_eyUvlRjZcj9_NPYoahZ8TPU3lHuyHoe4FgjNE2HGB09TAaJDQJYo3m6mqGhhspsbeBp8T-2j1qZFPFqiR6I-XfB78S-iOT_de10GsOGetUsJBU-Bi4T6-9DIx3gFIi3GHuqUH-2lTA2J_YaYY"
-              />
-            </div>
-            <button className="md:hidden p-2">
-              <Menu className="w-5 h-5" />
-            </button>
-          </div>
+          <Header />
         </div>
       </nav>
 
@@ -173,35 +154,7 @@ export default async function BrowserPage() {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10">
           {products.length > 0 ? products.map((product: any) => (
-            <Link key={product.id} href={`/product-details?id=${product.id}`} className="group block">
-              <div className="relative aspect-[4/5] rounded-xl overflow-hidden bg-slate-100 mb-4">
-                <img
-                  alt={product.name}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  src={product.image || "https://placehold.co/400x500?text=No+Image"}
-                />
-                <button 
-                  className="absolute top-3 right-3 p-2 bg-white/80 backdrop-blur-md rounded-full shadow-sm hover:text-[#285207] transition-colors"
-                >
-                  <Heart className="w-5 h-5" />
-                </button>
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">{product.category || 'Uncategorized'}</p>
-                <h3 className="font-bold text-base truncate">{product.name}</h3>
-                <div className="flex items-center gap-2">
-                  <div className="flex text-[#285207]">
-                    <Star className="w-4 h-4 fill-current" />
-                    <Star className="w-4 h-4 fill-current" />
-                    <Star className="w-4 h-4 fill-current" />
-                    <Star className="w-4 h-4 fill-current" />
-                    <StarHalf className="w-4 h-4" />
-                  </div>
-                  <span className="text-xs text-slate-400">({product.stock || 0})</span>
-                </div>
-                <p className="font-bold text-lg">${product.price?.toFixed(2) || '0.00'}</p>
-              </div>
-            </Link>
+            <ProductCard key={product.id} product={product} />
           )) : null}
         </div>
       </section>

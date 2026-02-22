@@ -1,0 +1,52 @@
+"use client";
+
+import React from 'react';
+import { Heart, ShoppingBag, Menu } from 'lucide-react';
+import { useCart } from '@/context/CartContext';
+import WishlistSlide from './WishlistSlide';
+import CartSlide from './CartSlide';
+
+export default function Header() {
+  const { toggleWishlist, toggleCart, wishlist, cart } = useCart();
+
+  return (
+    <>
+      <div className="flex items-center gap-2 md:gap-4">
+        <button 
+          onClick={toggleWishlist}
+          className="p-2 hover:bg-slate-100 rounded-full transition-colors relative"
+        >
+          <Heart className="w-5 h-5" />
+          {wishlist.length > 0 && (
+            <span className="absolute top-1 right-1 bg-red-500 text-white text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full">
+              {wishlist.length}
+            </span>
+          )}
+        </button>
+        <button 
+          onClick={toggleCart}
+          className="p-2 hover:bg-slate-100 rounded-full transition-colors relative"
+        >
+          <ShoppingBag className="w-5 h-5" />
+          {cart.length > 0 && (
+            <span className="absolute top-1 right-1 bg-[#285207] text-white text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full">
+              {cart.length}
+            </span>
+          )}
+        </button>
+        <div className="h-8 w-8 rounded-full bg-[#285207]/20 flex items-center justify-center cursor-pointer overflow-hidden border border-[#285207]/30">
+          <img
+            alt="Profile"
+            className="w-full h-full object-cover"
+            src="https://lh3.googleusercontent.com/aida-public/AB6AXuA79RumlrxprfrP6jjwWvTOgue3QtHQaQ7o9N0iDKi1QgGEqPoh027K-OcmCJV4IQdXKQokkL5D2beqBSsu0TVx8lqHE6NMi5kt2pbzpPwWqX2hgA6JlPZFaDKXB_eyUvlRjZcj9_NPYoahZ8TPU3lHuyHoe4FgjNE2HGB09TAaJDQJYo3m6mqGhhspsbeBp8T-2j1qZFPFqiR6I-XfB78S-iOT_de10GsOGetUsJBU-Bi4T6-9DIx3gFIi3GHuqUH-2lTA2J_YaYY"
+          />
+        </div>
+        <button className="md:hidden p-2">
+          <Menu className="w-5 h-5" />
+        </button>
+      </div>
+      <WishlistSlide />
+      <CartSlide />
+    </>
+  );
+}
