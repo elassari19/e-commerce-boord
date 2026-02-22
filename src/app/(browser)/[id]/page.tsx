@@ -3,44 +3,40 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { 
-  Search, 
-  Heart, 
-  ShoppingBag, 
-  Menu, 
-  ChevronLeft, 
-  ChevronRight, 
-  Star, 
-  StarHalf,
+import {
+  Heart,
+  ShoppingBag,
   Plus,
   Minus,
-  Globe,
-  Mail,
-  Share2,
   Truck,
   RotateCcw,
   ShieldCheck,
   ArrowRight,
-  ArrowLeft
+  Star,
+  StarHalf,
+  Share2,
+  Loader2
 } from 'lucide-react';
-import SearchBar from '@/components/SearchBar';
+import { useCart, Product } from '@/context/CartContext';
 
 function ProductDetailsContent() {
   const searchParams = useSearchParams();
   const id = searchParams.get('id');
-  
+  const { addToCart, addToWishlist, isInWishlist, toggleCart } = useCart();
+
   const [product, setProduct] = useState<any>(null);
   const [relatedProducts, setRelatedProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
   const [selectedSize, setSelectedSize] = useState('M');
+  const [addingToCart, setAddingToCart] = useState(false);
 
   const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
   useEffect(() => {
     async function fetchProduct() {
       if (!id) return;
-      
+
       setLoading(true);
       try {
         const res = await fetch(`/api/products/${id}`);
@@ -80,7 +76,7 @@ function ProductDetailsContent() {
   return (
     <div className="bg-[#f7f8f6] text-slate-900 transition-colors duration-300 min-h-screen font-['Inter']">
       {/* Top Navigation Bar */}
-      <nav className="sticky top-0 z-50 backdrop-blur-md bg-[#f8f6f6]/80 border-b border-slate-200 px-4 md:px-10 py-3">
+      {/* <nav className="sticky top-0 z-50 backdrop-blur-md bg-[#f8f6f6]/80 border-b border-slate-200 px-4 md:px-10 py-3">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2 shrink-0">
             <div className="bg-[#285207] p-1.5 rounded-lg text-white">
@@ -112,7 +108,7 @@ function ProductDetailsContent() {
             </button>
           </div>
         </div>
-      </nav>
+      </nav> */}
 
       {/* Breadcrumb */}
       <div className="max-w-7xl mx-auto px-4 md:px-10 py-4">
@@ -174,13 +170,12 @@ function ProductDetailsContent() {
 
             {/* Stock Status */}
             <div>
-              <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold ${
-                product.stockStatus === 'In Stock' 
-                  ? 'bg-green-100 text-green-700' 
+              <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold ${product.stockStatus === 'In Stock'
+                  ? 'bg-green-100 text-green-700'
                   : product.stockStatus === 'Low Stock'
-                  ? 'bg-yellow-100 text-yellow-700'
-                  : 'bg-red-100 text-red-700'
-              }`}>
+                    ? 'bg-yellow-100 text-yellow-700'
+                    : 'bg-red-100 text-red-700'
+                }`}>
                 {product.stockStatus}
               </span>
             </div>
@@ -193,11 +188,10 @@ function ProductDetailsContent() {
                   <button
                     key={size}
                     onClick={() => setSelectedSize(size)}
-                    className={`px-4 py-2 rounded-lg border font-medium transition-all ${
-                      selectedSize === size
+                    className={`px-4 py-2 rounded-lg border font-medium transition-all ${selectedSize === size
                         ? 'bg-[#285207] text-white border-[#285207]'
                         : 'border-slate-200 hover:border-[#285207]'
-                    }`}
+                      }`}
                   >
                     {size}
                   </button>
@@ -210,14 +204,14 @@ function ProductDetailsContent() {
               <h3 className="font-bold mb-3">Quantity</h3>
               <div className="flex items-center gap-4">
                 <div className="flex items-center border border-slate-200 rounded-lg">
-                  <button 
+                  <button
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
                     className="p-3 hover:bg-slate-100 transition-colors"
                   >
                     <Minus className="w-5 h-5" />
                   </button>
                   <span className="w-12 text-center font-bold">{quantity}</span>
-                  <button 
+                  <button
                     onClick={() => setQuantity(quantity + 1)}
                     className="p-3 hover:bg-slate-100 transition-colors"
                   >
@@ -230,8 +224,25 @@ function ProductDetailsContent() {
 
             {/* Action Buttons */}
             <div className="flex gap-4 pt-4">
-              <button className="flex-1 bg-[#285207] hover:bg-[#285207]/90 text-white py-4 rounded-xl font-bold transition-all transform hover:scale-[1.02] flex items-center justify-center gap-2">
-                <ShoppingBag className="w-5 h-5" />
+              <button 
+                onClick={() => {
+                  setAddingToCart(true);
+                  addToCart({
+                    id: product.id,
+                    name: product.name,
+                    price: product.price,
+                    image: product.image,
+                    category: product.category
+                  });
+                  setTimeout(() => {
+                    setAddingToCart(false);
+                    toggleCart();
+                  }, 500);
+                }}
+                disabled={addingToCart}
+                className="flex-1 bg-[#285207] hover:bg-[#285207]/90 disabled:opacity-50 text-white py-4 rounded-xl font-bold transition-all transform hover:scale-[1.02] flex items-center justify-center gap-2"
+              >
+                {addingToCart ? <Loader2 className="w-5 h-5 animate-spin" /> : <ShoppingBag className="w-5 h-5" />}
                 Add to Cart
               </button>
               <button className="px-4 py-4 border border-slate-200 rounded-xl hover:border-[#285207] transition-colors">
@@ -272,18 +283,42 @@ function ProductDetailsContent() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10">
             {relatedProducts.map((related) => (
-              <Link key={related.id} href={`/product-details?id=${related.id}`} className="group">
+              <Link key={related.id} href={`/product-details?id=${related.id}`} className="group block">
                 <div className="relative aspect-[4/5] rounded-xl overflow-hidden bg-slate-100 mb-4">
                   <img
                     alt={related.name}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     src={related.image || "https://placehold.co/400x500?text=No+Image"}
                   />
-                  <button className="absolute top-3 right-3 p-2 bg-white/80 backdrop-blur-md rounded-full shadow-sm hover:text-[#285207] transition-colors">
+                  <button 
+                    onClick={(e) => {
+                      e.preventDefault();
+                      addToWishlist({
+                        id: related.id,
+                        name: related.name,
+                        price: related.price,
+                        image: related.image,
+                        category: related.category
+                      });
+                    }}
+                    className="absolute top-3 right-3 p-2 bg-white/80 backdrop-blur-md rounded-full shadow-sm hover:text-[#285207] transition-colors"
+                  >
                     <Heart className="w-5 h-5" />
                   </button>
                   <div className="absolute bottom-4 left-4 right-4 translate-y-12 group-hover:translate-y-0 transition-transform duration-300">
-                    <button className="w-full bg-[#285207] text-white py-3 rounded-lg font-bold shadow-lg flex items-center justify-center gap-2">
+                    <button 
+                      onClick={(e) => {
+                        e.preventDefault();
+                        addToCart({
+                          id: related.id,
+                          name: related.name,
+                          price: related.price,
+                          image: related.image,
+                          category: related.category
+                        });
+                      }}
+                      className="w-full bg-[#285207] text-white py-3 rounded-lg font-bold shadow-lg flex items-center justify-center gap-2"
+                    >
                       <Plus className="w-4 h-4" />
                       Quick Add
                     </button>
