@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { headers } from 'next/headers';
-import { AppDataSource } from "../../../../server/data-source";
+import { AppDataSource } from "../../../server/data-source";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
   apiVersion: '2026-01-28.clover',
