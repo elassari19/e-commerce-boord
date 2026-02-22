@@ -1,21 +1,50 @@
 import React from 'react';
-import { 
-  Search, 
-  Heart, 
-  ShoppingBag, 
-  Menu, 
-  ArrowRight, 
-  ChevronLeft, 
-  ChevronRight, 
-  Star, 
+import Link from 'next/link';
+import {
+  Heart,
+  ShoppingBag,
+  Menu,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Star,
   StarHalf,
   Plus,
   Globe,
   Mail,
   Share2
 } from 'lucide-react';
+import SearchBar from '@/components/SearchBar';
 
-export default function BrowserPage() {
+async function getCategories() {
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/categories`, {
+      cache: 'no-store'
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return data.categories || [];
+  } catch {
+    return [];
+  }
+}
+
+async function getProducts() {
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/products?limit=12`, {
+      cache: 'no-store'
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return data.products || [];
+  } catch {
+    return [];
+  }
+}
+
+export default async function BrowserPage() {
+  const categories = await getCategories();
+  const products = await getProducts();
   return (
     <div className="bg-[#f7f8f6] text-slate-900 transition-colors duration-300 min-h-screen font-['Inter']">
       {/* Top Navigation Bar */}
@@ -35,14 +64,7 @@ export default function BrowserPage() {
           </div>
           {/* Search Bar */}
           <div className="flex-1 max-w-xl hidden md:block">
-            <div className="relative group">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#285207] transition-colors w-5 h-5" />
-              <input
-                className="w-full bg-slate-100 border-none rounded-xl pl-10 pr-4 py-2 focus:ring-2 focus:ring-[#285207]/50 text-sm transition-all outline-none"
-                placeholder="Search products, brands and more..."
-                type="text"
-              />
-            </div>
+            <SearchBar />
           </div>
           {/* Navigation Links */}
           <div className="hidden lg:flex items-center gap-6 text-sm font-medium">
@@ -99,54 +121,38 @@ export default function BrowserPage() {
         </div>
       </section>
 
-      {/* Categories Grid */}
+      {/* Categories Carousel */}
       <section className="max-w-7xl mx-auto px-4 md:px-10 py-12">
         <div className="flex items-end justify-between mb-8">
           <div>
             <h2 className="text-2xl font-bold tracking-tight">Shop by Category</h2>
             <p className="text-slate-500 text-sm">Find exactly what you're looking for</p>
           </div>
-          <a className="text-[#285207] text-sm font-semibold hover:underline flex items-center gap-1" href="#">
+          <Link className="text-[#285207] text-sm font-semibold hover:underline flex items-center gap-1" href="/categories">
             View All <ArrowRight className="w-4 h-4" />
-          </a>
+          </Link>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {/* Category Card 1 */}
-          <div className="group relative h-64 rounded-2xl overflow-hidden cursor-pointer">
-            <div
-              className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110"
-              style={{ backgroundImage: "url('https://lh3.googleusercontent.com/aida-public/AB6AXuDZrZjjuh-RM0tDefNHRLs_xma0QYtk94cdCnknNtiTxT4pDydr-eAPDiz0jYFkYrrlQcEoZsZF4hcu0PbesW4krWFfRoxtglrK8GrJ-3LYW_1eNo9wPKYyet_dS6kFvQPLsn6QyYWyWJKv4H2MrxuY0xzeLfSgCGM_3SzBROjkMg_GTGYrMh7OhiS0lux2xs8SMZhIFuLp2UtxTnMC9nvtz-Hc3C4_VAPxXDipg0cTwJWQCevWEkdGhaBVLBRQ_vJnzUjEfXxIq0s')" }}
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-            <div className="absolute bottom-6 left-6">
-              <h3 className="text-white text-xl font-bold">Fashion Essentials</h3>
-              <p className="text-white/70 text-sm">Minimalist styles for everyday</p>
-            </div>
-          </div>
-          {/* Category Card 2 */}
-          <div className="group relative h-64 rounded-2xl overflow-hidden cursor-pointer">
-            <div
-              className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110"
-              style={{ backgroundImage: "url('https://lh3.googleusercontent.com/aida-public/AB6AXuBBHZcOaliGNWJsEx3TRaUgKGDe0L5rJiNHSxa9B7nGSenTeiJ_A3RLxFq8GRwDpP09_l5BQEIwLajhShBCKHApsMOhIVhfkRUN1xH-RW-zaaqvKgLqeH4rVwK3lsHMKCxUzEahG1MoFHy3HHu63wyeHuA6crXtTFLd1QHea7CgbQd6htVGcg-YpoNH1EId00jxcBGjzPX-Ux6xKZTr1DK6C7UU8idseOZ61fQlQx3zaGKFurdnKk8LdTtzunzPeBHDfndlFG2RlF8')" }}
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-            <div className="absolute bottom-6 left-6">
-              <h3 className="text-white text-xl font-bold">Modern Electronics</h3>
-              <p className="text-white/70 text-sm">Next-gen performance tools</p>
-            </div>
-          </div>
-          {/* Category Card 3 */}
-          <div className="group relative h-64 rounded-2xl overflow-hidden cursor-pointer sm:col-span-2 lg:col-span-1">
-            <div
-              className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110"
-              style={{ backgroundImage: "url('https://lh3.googleusercontent.com/aida-public/AB6AXuASyryhfqwmZdjJ5sjyxy8pqnKHVaFbOoCITFdjPTvQTf8evUpWDuD5XTEsjAzycXu5t4CnW6mFWsUG0LQ4a3Q0barvL3XYN381xG3rZiL591FNMuAtEdV2XwwlGFq4p0Hkwj0_VTCLzXVrJS6D0jp3VwQTkO8OPmQDw1o1-M1GrHlcKEU3XPEf9gYmAYfyDuIJVLJRYhOPjibZ5Hxc8vfdl99ka6iIyrOlHkXKMVSCr81ducnv9MNhH9pndprpXNl1p2wv5GPvIaI')" }}
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-            <div className="absolute bottom-6 left-6">
-              <h3 className="text-white text-xl font-bold">Home Decor</h3>
-              <p className="text-white/70 text-sm">Artisan crafted living pieces</p>
-            </div>
-          </div>
+        <div className="flex gap-6 overflow-x-auto pb-4 scrollbar-hide snap-x snap-mandatory">
+          {categories.length > 0 ? categories.map((category: any) => (
+            <Link
+              key={category.id}
+              href={`/search?category=${encodeURIComponent(category.name)}`}
+              className="group relative h-64 min-w-[280px] md:min-w-[320px] rounded-2xl overflow-hidden cursor-pointer snap-start shrink-0 block"
+            >
+              <div
+                className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110"
+                style={{ backgroundImage: category.image ? `url('${category.image}')` : undefined }}
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+              <div className="absolute bottom-6 left-6">
+                <h3 className="text-white text-xl font-bold">{category.name}</h3>
+                <p className="text-white/70 text-sm">{category.description || 'Shop now'}</p>
+              </div>
+            </Link>
+          )) : (
+            <>
+            </>
+          )}
         </div>
       </section>
 
@@ -167,146 +173,180 @@ export default function BrowserPage() {
           </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10">
-          {/* Product 1 */}
-          <div className="group">
-            <div className="relative aspect-[4/5] rounded-xl overflow-hidden bg-slate-100 mb-4">
-              <img
-                alt="Product"
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuDX3i4QjzNMaJ2wTC_xbk8kAjh3u-GibdpYUgxMtsBaxwMxf2qP8JtA9yp_3PxhZ6PxnyryeSA_MCffTWPmUTiYpPNX59Q4ttr7vBE3VP4xCJP87rZNosVBBlYH-1h-VmaWY1mQMLwLb9zFRmxp92UNk1EUO4r5lsZuXzO-p0tEtQZI2KA2CdZAobgz8XVV9gyHV82hJPjLk4tgSUSgs8KwopT3H42MTn7H0keawVRMjasrzWh4Q8Ld3ivIRjFARKJJYhmoazaaqkU"
-              />
-              <button className="absolute top-3 right-3 p-2 bg-white/80 backdrop-blur-md rounded-full shadow-sm hover:text-[#285207] transition-colors">
-                <Heart className="w-5 h-5" />
-              </button>
-              <div className="absolute bottom-4 left-4 right-4 translate-y-12 group-hover:translate-y-0 transition-transform duration-300">
-                <button className="w-full bg-[#285207] text-white py-3 rounded-lg font-bold shadow-lg flex items-center justify-center gap-2">
-                  <Plus className="w-4 h-4" />
-                  Quick Add
+          {products.length > 0 ? products.map((product: any) => (
+            <div key={product.id} className="group">
+              <div className="relative aspect-[4/5] rounded-xl overflow-hidden bg-slate-100 mb-4">
+                <img
+                  alt={product.name}
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  src={product.image || "https://lh3.googleusercontent.com/aida-public/AB6AXuDX3i4QjzNMaJ2wTC_xbk8kAjh3u-GibdpYUgxMtsBaxwMxf2qP8JtA9yp_3PxhZ6PxnyryeSA_MCffTWPmUTiYpPNX59Q4ttr7vBE3VP4xCJP87rZNosVBBlYH-1h-VmaWY1mQMLwLb9zFRmxp92UNk1EUO4r5lsZuXzO-p0tEtQZI2KA2CdZAobgz8XVV9gyHV82hJPjLk4tgSUSgs8KwopT3H42MTn7H0keawVRMjasrzWh4Q8Ld3ivIRjFARKJJYhmoazaaqkU"}
+                />
+                <button className="absolute top-3 right-3 p-2 bg-white/80 backdrop-blur-md rounded-full shadow-sm hover:text-[#285207] transition-colors">
+                  <Heart className="w-5 h-5" />
                 </button>
-              </div>
-            </div>
-            <div className="space-y-1">
-              <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">Electronics</p>
-              <h3 className="font-bold text-base truncate">Sonic Elite Wireless Pro</h3>
-              <div className="flex items-center gap-2">
-                <div className="flex text-[#285207]">
-                  <Star className="w-4 h-4 fill-current" />
-                  <Star className="w-4 h-4 fill-current" />
-                  <Star className="w-4 h-4 fill-current" />
-                  <Star className="w-4 h-4 fill-current" />
-                  <StarHalf className="w-4 h-4" />
+                <div className="absolute bottom-4 left-4 right-4 translate-y-12 group-hover:translate-y-0 transition-transform duration-300">
+                  <button className="w-full bg-[#285207] text-white py-3 rounded-lg font-bold shadow-lg flex items-center justify-center gap-2">
+                    <Plus className="w-4 h-4" />
+                    Quick Add
+                  </button>
                 </div>
-                <span className="text-xs text-slate-400">(128)</span>
               </div>
-              <p className="font-bold text-lg">$249.00</p>
-            </div>
-          </div>
-          {/* Product 2 */}
-          <div className="group">
-            <div className="relative aspect-[4/5] rounded-xl overflow-hidden bg-slate-100 mb-4">
-              <img
-                alt="Product"
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuANYhStDxp5bqMaQMjMqeilZPGvvqqRgsTVTc8ghdhiaZcgRyNUq99R47QU1MnEcVloSUxW8zWXGTRi-S_0V32_wDMkllIVYHZSattkxZWMlxOtxV2eSFT0pUT-Sikd-Rqd06TnfFZxqcWauephNdK7ojAhd7mZJn-PyerJwPffw9lapakyVu6ICsRJe9lvnIlYRvb5e3fHWthLpRBJqlDsAQRK7Xy58uUGmRQMJ7tbr9bK4n1bV-oJKfiPFVZ_7rS_sJ35qUTYxCU"
-              />
-              <span className="absolute top-3 left-3 bg-red-500 text-white text-[10px] font-black px-2 py-1 rounded-full uppercase tracking-widest">Sale</span>
-              <button className="absolute top-3 right-3 p-2 bg-white/80 backdrop-blur-md rounded-full shadow-sm hover:text-[#285207] transition-colors">
-                <Heart className="w-5 h-5" />
-              </button>
-              <div className="absolute bottom-4 left-4 right-4 translate-y-12 group-hover:translate-y-0 transition-transform duration-300">
-                <button className="w-full bg-[#285207] text-white py-3 rounded-lg font-bold shadow-lg flex items-center justify-center gap-2">
-                  <Plus className="w-4 h-4" />
-                  Quick Add
-                </button>
-              </div>
-            </div>
-            <div className="space-y-1">
-              <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">Accessories</p>
-              <h3 className="font-bold text-base truncate">Lume Classic Wristwatch</h3>
-              <div className="flex items-center gap-2">
-                <div className="flex text-[#285207]">
-                  <Star className="w-4 h-4 fill-current" />
-                  <Star className="w-4 h-4 fill-current" />
-                  <Star className="w-4 h-4 fill-current" />
-                  <Star className="w-4 h-4 fill-current" />
-                  <Star className="w-4 h-4 fill-current" />
+              <div className="space-y-1">
+                <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">{product.category || 'Uncategorized'}</p>
+                <h3 className="font-bold text-base truncate">{product.name}</h3>
+                <div className="flex items-center gap-2">
+                  <div className="flex text-[#285207]">
+                    <Star className="w-4 h-4 fill-current" />
+                    <Star className="w-4 h-4 fill-current" />
+                    <Star className="w-4 h-4 fill-current" />
+                    <Star className="w-4 h-4 fill-current" />
+                    <StarHalf className="w-4 h-4" />
+                  </div>
+                  <span className="text-xs text-slate-400">({product.stock || 0})</span>
                 </div>
-                <span className="text-xs text-slate-400">(84)</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <p className="font-bold text-lg">$189.00</p>
-                <p className="text-sm text-slate-400 line-through">$240.00</p>
+                <p className="font-bold text-lg">${product.price?.toFixed(2) || '0.00'}</p>
               </div>
             </div>
-          </div>
-          {/* Product 3 */}
-          <div className="group">
-            <div className="relative aspect-[4/5] rounded-xl overflow-hidden bg-slate-100 mb-4">
-              <img
-                alt="Product"
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuAnDEYJLD2QJsI8t00oz6Jc1r5Q6psXWxrkzb_60okYlLls5qLR5Kh8Vsf-0xWMA4-HQqdBuGGFiV6mm11QBTf879xGP2mznRkE0aHQGTfSMacbqdAJvFnhOlEbXs0qYfGvzHs6s6yQiE9_P2FgMp2apSmnZpnscKLVgq2SnCE0zKcQEl-h2lxIrBF3h0lrPMl5yB8Gb63-SgMsy7hVYLpniQUnfZ8DrhcNbIyWL3dIYLJ-corUQ2rf74FSSjqddQZtVqhgMLk1pS0"
-              />
-              <button className="absolute top-3 right-3 p-2 bg-white/80 backdrop-blur-md rounded-full shadow-sm hover:text-[#285207] transition-colors">
-                <Heart className="w-5 h-5" />
-              </button>
-              <div className="absolute bottom-4 left-4 right-4 translate-y-12 group-hover:translate-y-0 transition-transform duration-300">
-                <button className="w-full bg-[#285207] text-white py-3 rounded-lg font-bold shadow-lg flex items-center justify-center gap-2">
-                  <Plus className="w-4 h-4" />
-                  Quick Add
-                </button>
-              </div>
-            </div>
-            <div className="space-y-1">
-              <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">Fashion</p>
-              <h3 className="font-bold text-base truncate">Cotton Blend Overcoat</h3>
-              <div className="flex items-center gap-2">
-                <div className="flex text-[#285207]">
-                  <Star className="w-4 h-4 fill-current" />
-                  <Star className="w-4 h-4 fill-current" />
-                  <Star className="w-4 h-4 fill-current" />
-                  <Star className="w-4 h-4 fill-current" />
-                  <Star className="w-4 h-4" />
+          )) : (
+            <>
+              <div className="group">
+                <div className="relative aspect-[4/5] rounded-xl overflow-hidden bg-slate-100 mb-4">
+                  <img
+                    alt="Product"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuDX3i4QjzNMaJ2wTC_xbk8kAjh3u-GibdpYUgxMtsBaxwMxf2qP8JtA9yp_3PxhZ6PxnyryeSA_MCffTWPmUTiYpPNX59Q4ttr7vBE3VP4xCJP87rZNosVBBlYH-1h-VmaWY1mQMLwLb9zFRmxp92UNk1EUO4r5lsZuXzO-p0tEtQZI2KA2CdZAobgz8XVV9gyHV82hJPjLk4tgSUSgs8KwopT3H42MTn7H0keawVRMjasrzWh4Q8Ld3ivIRjFARKJJYhmoazaaqkU"
+                  />
+                  <button className="absolute top-3 right-3 p-2 bg-white/80 backdrop-blur-md rounded-full shadow-sm hover:text-[#285207] transition-colors">
+                    <Heart className="w-5 h-5" />
+                  </button>
+                  <div className="absolute bottom-4 left-4 right-4 translate-y-12 group-hover:translate-y-0 transition-transform duration-300">
+                    <button className="w-full bg-[#285207] text-white py-3 rounded-lg font-bold shadow-lg flex items-center justify-center gap-2">
+                      <Plus className="w-4 h-4" />
+                      Quick Add
+                    </button>
+                  </div>
                 </div>
-                <span className="text-xs text-slate-400">(210)</span>
-              </div>
-              <p className="font-bold text-lg">$125.00</p>
-            </div>
-          </div>
-          {/* Product 4 */}
-          <div className="group">
-            <div className="relative aspect-[4/5] rounded-xl overflow-hidden bg-slate-100 mb-4">
-              <img
-                alt="Product"
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuBoGCj1jGO1L4k1d-JogmiNkCi04m7Cl0jEapHf4rFdRp3mnYxk1Kt1M-6Lnk7IPTlY3WlYsX3o5H6drkzBhBJHuC_aPJZ4fHGQZqo1z0sCUPeyWFvffpHnKj0jyXbNx60KiGh5cc6D35UH3qfcctzRz-BeuRNiLGXPOAzPQnihY9KjAqCYy-zyTp3WQw3u-QB4tM-tU8ymRrIZ3IU7k2naeDaKXVZSlgUeUNpjZx8fjv_PWYo5EahR8aWl5dKodExGSrZVDASbXXw"
-              />
-              <button className="absolute top-3 right-3 p-2 bg-white/80 backdrop-blur-md rounded-full shadow-sm hover:text-[#285207] transition-colors">
-                <Heart className="w-5 h-5" />
-              </button>
-              <div className="absolute bottom-4 left-4 right-4 translate-y-12 group-hover:translate-y-0 transition-transform duration-300">
-                <button className="w-full bg-[#285207] text-white py-3 rounded-lg font-bold shadow-lg flex items-center justify-center gap-2">
-                  <Plus className="w-4 h-4" />
-                  Quick Add
-                </button>
-              </div>
-            </div>
-            <div className="space-y-1">
-              <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">Home Decor</p>
-              <h3 className="font-bold text-base truncate">Nordic Oak Lounge Chair</h3>
-              <div className="flex items-center gap-2">
-                <div className="flex text-[#285207]">
-                  <Star className="w-4 h-4 fill-current" />
-                  <Star className="w-4 h-4 fill-current" />
-                  <Star className="w-4 h-4 fill-current" />
-                  <Star className="w-4 h-4 fill-current" />
-                  <Star className="w-4 h-4" />
+                <div className="space-y-1">
+                  <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">Electronics</p>
+                  <h3 className="font-bold text-base truncate">Sonic Elite Wireless Pro</h3>
+                  <div className="flex items-center gap-2">
+                    <div className="flex text-[#285207]">
+                      <Star className="w-4 h-4 fill-current" />
+                      <Star className="w-4 h-4 fill-current" />
+                      <Star className="w-4 h-4 fill-current" />
+                      <Star className="w-4 h-4 fill-current" />
+                      <StarHalf className="w-4 h-4" />
+                    </div>
+                    <span className="text-xs text-slate-400">(128)</span>
+                  </div>
+                  <p className="font-bold text-lg">$249.00</p>
                 </div>
-                <span className="text-xs text-slate-400">(56)</span>
               </div>
-              <p className="font-bold text-lg">$540.00</p>
-            </div>
-          </div>
+              <div className="group">
+                <div className="relative aspect-[4/5] rounded-xl overflow-hidden bg-slate-100 mb-4">
+                  <img
+                    alt="Product"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuANYhStDxp5bqMaQMjMqeilZPGvvqqRgsTVTc8ghdhiaZcgRyNUq99R47QU1MnEcVloSUxW8zWXGTRi-S_0V32_wDMkllIVYHZSattkxZWMlxOtxV2eSFT0pUT-Sikd-Rqd06TnfFZxqcWauephNdK7ojAhd7mZJn-PyerJwPffw9lapakyVu6ICsRJe9lvnIlYRvb5e3fHWthLpRBJqlDsAQRK7Xy58uUGmRQMJ7tbr9bK4n1bV-oJKfiPFVZ_7rS_sJ35qUTYxCU"
+                  />
+                  <span className="absolute top-3 left-3 bg-red-500 text-white text-[10px] font-black px-2 py-1 rounded-full uppercase tracking-widest">Sale</span>
+                  <button className="absolute top-3 right-3 p-2 bg-white/80 backdrop-blur-md rounded-full shadow-sm hover:text-[#285207] transition-colors">
+                    <Heart className="w-5 h-5" />
+                  </button>
+                  <div className="absolute bottom-4 left-4 right-4 translate-y-12 group-hover:translate-y-0 transition-transform duration-300">
+                    <button className="w-full bg-[#285207] text-white py-3 rounded-lg font-bold shadow-lg flex items-center justify-center gap-2">
+                      <Plus className="w-4 h-4" />
+                      Quick Add
+                    </button>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">Accessories</p>
+                  <h3 className="font-bold text-base truncate">Lume Classic Wristwatch</h3>
+                  <div className="flex items-center gap-2">
+                    <div className="flex text-[#285207]">
+                      <Star className="w-4 h-4 fill-current" />
+                      <Star className="w-4 h-4 fill-current" />
+                      <Star className="w-4 h-4 fill-current" />
+                      <Star className="w-4 h-4 fill-current" />
+                      <Star className="w-4 h-4 fill-current" />
+                    </div>
+                    <span className="text-xs text-slate-400">(84)</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <p className="font-bold text-lg">$189.00</p>
+                    <p className="text-sm text-slate-400 line-through">$240.00</p>
+                  </div>
+                </div>
+              </div>
+              <div className="group">
+                <div className="relative aspect-[4/5] rounded-xl overflow-hidden bg-slate-100 mb-4">
+                  <img
+                    alt="Product"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuAnDEYJLD2QJsI8t00oz6Jc1r5Q6psXWxrkzb_60okYlLls5qLR5Kh8Vsf-0xWMA4-HQqdBuGGFiV6mm11QBTf879xGP2mznRkE0aHQGTfSMacbqdAJvFnhOlEbXs0qYfGvzHs6s6yQiE9_P2FgMp2apSmnZpnscKLVgq2SnCE0zKcQEl-h2lxIrBF3h0lrPMl5yB8Gb63-SgMsy7hVYLpniQUnfZ8DrhcNbIyWL3dIYLJ-corUQ2rf74FSSjqddQZtVqhgMLk1pS0"
+                  />
+                  <button className="absolute top-3 right-3 p-2 bg-white/80 backdrop-blur-md rounded-full shadow-sm hover:text-[#285207] transition-colors">
+                    <Heart className="w-5 h-5" />
+                  </button>
+                  <div className="absolute bottom-4 left-4 right-4 translate-y-12 group-hover:translate-y-0 transition-transform duration-300">
+                    <button className="w-full bg-[#285207] text-white py-3 rounded-lg font-bold shadow-lg flex items-center justify-center gap-2">
+                      <Plus className="w-4 h-4" />
+                      Quick Add
+                    </button>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">Fashion</p>
+                  <h3 className="font-bold text-base truncate">Cotton Blend Overcoat</h3>
+                  <div className="flex items-center gap-2">
+                    <div className="flex text-[#285207]">
+                      <Star className="w-4 h-4 fill-current" />
+                      <Star className="w-4 h-4 fill-current" />
+                      <Star className="w-4 h-4 fill-current" />
+                      <Star className="w-4 h-4 fill-current" />
+                      <Star className="w-4 h-4" />
+                    </div>
+                    <span className="text-xs text-slate-400">(210)</span>
+                  </div>
+                  <p className="font-bold text-lg">$125.00</p>
+                </div>
+              </div>
+              <div className="group">
+                <div className="relative aspect-[4/5] rounded-xl overflow-hidden bg-slate-100 mb-4">
+                  <img
+                    alt="Product"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuBoGCj1jGO1L4k1d-JogmiNkCi04m7Cl0jEapHf4rFdRp3mnYxk1Kt1M-6Lnk7IPTlY3WlYsX3o5H6drkzBhBJHuC_aPJZ4fHGQZqo1z0sCUPeyWFvffpHnKj0jyXbNx60KiGh5cc6D35UH3qfcctzRz-BeuRNiLGXPOAzPQnihY9KjAqCYy-zyTp3WQw3u-QB4tM-tU8ymRrIZ3IU7k2naeDaKXVZSlgUeUNpjZx8fjv_PWYo5EahR8aWl5dKodExGSrZVDASbXXw"
+                  />
+                  <button className="absolute top-3 right-3 p-2 bg-white/80 backdrop-blur-md rounded-full shadow-sm hover:text-[#285207] transition-colors">
+                    <Heart className="w-5 h-5" />
+                  </button>
+                  <div className="absolute bottom-4 left-4 right-4 translate-y-12 group-hover:translate-y-0 transition-transform duration-300">
+                    <button className="w-full bg-[#285207] text-white py-3 rounded-lg font-bold shadow-lg flex items-center justify-center gap-2">
+                      <Plus className="w-4 h-4" />
+                      Quick Add
+                    </button>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">Home Decor</p>
+                  <h3 className="font-bold text-base truncate">Nordic Oak Lounge Chair</h3>
+                  <div className="flex items-center gap-2">
+                    <div className="flex text-[#285207]">
+                      <Star className="w-4 h-4 fill-current" />
+                      <Star className="w-4 h-4 fill-current" />
+                      <Star className="w-4 h-4 fill-current" />
+                      <Star className="w-4 h-4 fill-current" />
+                      <Star className="w-4 h-4" />
+                    </div>
+                    <span className="text-xs text-slate-400">(56)</span>
+                  </div>
+                  <p className="font-bold text-lg">$540.00</p>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </section>
 
