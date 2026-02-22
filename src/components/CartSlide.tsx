@@ -1,13 +1,40 @@
 "use client";
 
-import React from 'react';
-import { X, ShoppingBag, Trash2, Plus, Minus } from 'lucide-react';
+import React, { useState } from 'react';
+import { X, ShoppingBag, Trash2, Loader2 } from 'lucide-react';
 import { useCart, Product } from '@/context/CartContext';
 
 export default function CartSlide() {
   const { cart, isCartOpen, closeCart, removeFromCart, clearCart } = useCart();
+  const [loading, setLoading] = useState(false);
 
   const total = cart.reduce((sum, item) => sum + item.price, 0);
+
+  const handleCheckout = async () => {
+    if (cart.length === 0) return;
+    
+    setLoading(true);
+    try {
+      const res = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: cart }),
+      });
+      
+      const data = await res.json();
+      
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        alert('Failed to create checkout session');
+      }
+    } catch (error) {
+      console.error('Checkout error:', error);
+      alert('Something went wrong');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   if (!isCartOpen) return null;
 
@@ -77,7 +104,12 @@ export default function CartSlide() {
               <span className="font-bold text-lg">${total.toFixed(2)}</span>
             </div>
             <p className="text-xs text-slate-400">Shipping and taxes calculated at checkout</p>
-            <button className="w-full bg-[#285207] hover:bg-[#285207]/90 text-white py-3 rounded-xl font-bold transition-colors">
+            <button 
+              onClick={handleCheckout}
+              disabled={loading}
+              className="w-full bg-[#285207] hover:bg-[#285207]/90 disabled:opacity-50 text-white py-3 rounded-xl font-bold transition-colors flex items-center justify-center gap-2"
+            >
+              {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
               Checkout
             </button>
             <button 
