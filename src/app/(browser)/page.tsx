@@ -4,14 +4,10 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
-  Star,
-  StarHalf,
   Globe,
   Mail,
   Share2
 } from 'lucide-react';
-import SearchBar from '@/components/SearchBar';
-import Header from '@/components/Header';
 import ProductCard from '@/components/ProductCard';
 
 async function getCategories() {
@@ -44,38 +40,7 @@ export default async function BrowserPage() {
   const categories = await getCategories();
   const products = await getProducts();
   return (
-    <div className="bg-[#f7f8f6] text-slate-900 transition-colors duration-300 min-h-screen font-['Inter']">
-      {/* Top Navigation Bar */}
-      <nav className="sticky top-0 z-50 backdrop-blur-md bg-[#f8f6f6]/80 border-b border-slate-200 px-4 md:px-10 py-3">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-          {/* Logo */}
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="bg-[#285207] p-1.5 rounded-lg text-white">
-              <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="3" y="3" width="7" height="7" rx="1" />
-                <rect x="14" y="3" width="7" height="7" rx="1" />
-                <rect x="3" y="14" width="7" height="7" rx="1" />
-                <rect x="14" y="14" width="7" height="7" rx="1" />
-              </svg>
-            </div>
-            <h2 className="text-xl font-bold tracking-tight hidden sm:block">Visualboard</h2>
-          </div>
-          {/* Search Bar */}
-          <div className="flex-1 max-w-xl hidden md:block">
-            <SearchBar />
-          </div>
-          {/* Navigation Links */}
-          <div className="hidden lg:flex items-center gap-6 text-sm font-medium">
-            <a className="hover:text-[#285207] transition-colors" href="#">Shop</a>
-            <a className="hover:text-[#285207] transition-colors" href="#">Categories</a>
-            <a className="hover:text-[#285207] transition-colors" href="#">Deals</a>
-            <a className="hover:text-[#285207] transition-colors" href="#">What's New</a>
-          </div>
-          {/* Action Buttons */}
-          <Header />
-        </div>
-      </nav>
-
+    <>
       {/* Hero Section */}
       <section className="max-w-7xl mx-auto px-4 md:px-10 py-6">
         <div className="relative rounded-xl md:rounded-3xl overflow-hidden bg-slate-900 aspect-[16/9] md:aspect-[21/9]">
@@ -255,6 +220,6 @@ export default async function BrowserPage() {
           </div>
         </div>
       </footer>
-    </div>
+    </>
   );
 }
