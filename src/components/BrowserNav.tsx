@@ -7,6 +7,7 @@ import SearchBar from '@/components/SearchBar';
 import { useCart } from '@/context/CartContext';
 import WishlistSlide from '@/components/WishlistSlide';
 import CartSlide from '@/components/CartSlide';
+import Image from 'next/image';
 
 export default function BrowserNav() {
   const { toggleWishlist, toggleCart, wishlist, cart } = useCart();
@@ -17,15 +18,7 @@ export default function BrowserNav() {
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 shrink-0">
-            <div className="bg-[#285207] p-1.5 rounded-lg text-white">
-              <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="3" y="3" width="7" height="7" rx="1" />
-                <rect x="14" y="3" width="7" height="7" rx="1" />
-                <rect x="3" y="14" width="7" height="7" rx="1" />
-                <rect x="14" y="14" width="7" height="7" rx="1" />
-              </svg>
-            </div>
-            <h2 className="text-xl font-bold tracking-tight hidden sm:block">Visualboard</h2>
+            <Image src="/logo.avif" alt="Logo" className="object-contain" width={80} height={80} />
           </Link>
           {/* Search Bar */}
           <div className="flex-1 max-w-xl hidden md:block">
@@ -40,7 +33,7 @@ export default function BrowserNav() {
           </div>
           {/* Action Buttons */}
           <div className="flex items-center gap-2 md:gap-4">
-            <button 
+            <button
               onClick={toggleWishlist}
               className="p-2 hover:bg-slate-100 rounded-full transition-colors relative"
             >
@@ -51,7 +44,7 @@ export default function BrowserNav() {
                 </span>
               )}
             </button>
-            <button 
+            <button
               onClick={toggleCart}
               className="p-2 hover:bg-slate-100 rounded-full transition-colors relative"
             >

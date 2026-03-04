@@ -62,9 +62,7 @@ export default function DashboardLayout({
             {/* Sidebar */}
             <aside className="w-64 bg-[#F8F9FA] text-[#495057] flex flex-col h-screen fixed left-0 top-0 border-r border-gray-100 overflow-y-auto z-20">
                 <div className="p-6 flex items-center gap-2 mb-2">
-                    <div className="w-8 h-8 bg-[#2D6A4F] rounded-lg flex items-center justify-center">
-                        <div className="w-4 h-4 bg-white rounded-full opacity-80" />
-                    </div>
+                    <img src="/logo.avif" alt="Logo" className="w-10 h-10 object-contain" />
                     <span className="text-xl font-bold tracking-tight text-[#112F28]">Visualboord</span>
                 </div>
 
